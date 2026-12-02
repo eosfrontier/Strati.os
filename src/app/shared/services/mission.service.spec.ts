@@ -10,6 +10,7 @@ function buildMission(overrides: Partial<Mission>): Mission {
   const mission = new Mission();
   mission._id = overrides._id || 'id';
   mission.title = overrides.title || 'Mission';
+  mission.iccMissionCode = overrides.iccMissionCode;
   mission.priority = overrides.priority !== undefined ? overrides.priority : 5;
   mission.type = overrides.type || 'Recon';
   mission.goal = overrides.goal || 'Scout area';
@@ -57,6 +58,7 @@ describe('Service: MissionService', () => {
       departureTime: '14:30',
       colorcode: 'blue',
       title: 'Operation Skyjack',
+      iccMissionCode: '  ICC-240-07  ',
       type: 'Combat',
       goal: 'Secure ridge',
       authorised: true,
@@ -66,6 +68,7 @@ describe('Service: MissionService', () => {
     });
 
     expect(mission.icdate).toEqual('05.05.240NT');
+    expect(mission.iccMissionCode).toEqual('ICC-240-07');
     expect(mission.departureTime.getHours()).toEqual(14);
     expect(mission.departureTime.getMinutes()).toEqual(30);
   });

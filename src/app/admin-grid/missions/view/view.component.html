@@ -9,6 +9,10 @@
         <span class="desc">Title:</span><br />{{ mission.title }}
       </div>
 
+      <div class="missions__row__block icc-code-col">
+        <span class="desc">ICC Mission Code:</span><br />{{ mission.iccMissionCode || '-' }}
+      </div>
+
       <div class="missions__row__block">
         <span class="desc">Departing:</span>
         <br /><ng-container *ngIf="mission.icdate">{{ mission.icdate }}&nbsp;</ng-container>{{ mission.departureTime | date:'HH:mm' }}
@@ -27,7 +31,7 @@
 
     <div class="missions__row__bar">
 
-      <div class="missions__row__block" style="flex: 2;">
+      <div class="missions__row__block" style="flex: 3;">
         <span class="desc">Goal:</span><br />{{ mission.goal }}
       </div>
 

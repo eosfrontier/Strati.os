@@ -76,6 +76,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
   * @description getters for the validated input fields.
   */
   get title() { return this.missionForm.controls.title; }
+  get iccMissionCode() { return this.missionForm.controls.iccMissionCode; }
   get priority() { return this.missionForm.controls.priority; }
   get goal() { return this.missionForm.controls.goal; }
   get type() { return this.missionForm.controls.type; }
@@ -92,6 +93,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
       departureTime: new FormControl('00:00', [Validators.required]),
       colorcode: new FormControl('gray'),
       title: new FormControl('', [Validators.required]),
+      iccMissionCode: new FormControl(''),
       type: new FormControl('', [Validators.required, Validators.maxLength(32)]),
       goal: new FormControl('', [Validators.required, Validators.maxLength(200)]),
       authorised: new FormControl(false),
