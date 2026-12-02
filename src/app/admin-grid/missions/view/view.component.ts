@@ -1,7 +1,9 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { MissionService } from '../../../shared/services/mission.service';
 import { Subscription } from 'rxjs';
+import { MissionService } from '../../../shared/services/mission.service';
+import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { Mission } from '../../../shared/models/mission';
+import { Shuttle, SHUTTLE_STATUS_OPTIONS, ShuttleStatusOption } from '../../../shared/models/shuttle';
 import { AdminMenuService } from '../../admin-menu.service';
 
 @Component({
@@ -13,9 +15,18 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
 
   missionList: Mission[];
   missionSubscription: Subscription;
+  shuttleSubscription: Subscription;
+  shuttleList: Shuttle[] = [];
+
+  returnStatusOptions: ShuttleStatusOption[] = SHUTTLE_STATUS_OPTIONS.filter(o => o.name !== 'On Mission');
+  returningMission: Mission = null;
+  returningShuttle: Shuttle = null;
+  selectedReturnStatus = 'Ready';
+  selectedReturnState = 'Fully operational';
 
   constructor(
     private missionService: MissionService,
+    private shuttleService: ShuttleService,
     private adminRouter: AdminMenuService
   ) { }
 
@@ -23,6 +34,78 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     this.missionSubscription = this.missionService.getMissionList().subscribe(missions => {
       this.missionList = this.missionService.sortMissions(missions);
     });
+    this.shuttleSubscription = this.shuttleService.getShuttleList().subscribe(shuttles => {
+      this.shuttleList = shuttles || [];
+    });
+  }
+
+  getDisplayStatus(mission: Mission): string {
+    return this.missionService.getDisplayStatus(mission);
+  }
+
+  isStatusReadyToDepart(mission: Mission): boolean {
+    return this.getDisplayStatus(mission).toLowerCase().indexOf('ready to depart') === 0;
+  }
+
+  isStatus(mission: Mission, expected: string): boolean {
+    return this.getDisplayStatus(mission).toLowerCase() === expected.toLowerCase();
+  }
+
+  markDepartingSoon(mission: Mission): void {
+    const status = this.missionService.getReadyToDepartStatus(mission.shuttle);
+    this.missionService.updateMissionStatus(mission, status);
+  }
+
+  markDeparted(mission: Mission): void {
+    this.missionService.updateMissionStatus(mission, 'Departed');
+    if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
+      const shuttle = this.findMatchingShuttle(mission.shuttle);
+      if (shuttle) {
+        this.shuttleService.updateShuttleStatus(shuttle, 'On Mission');
+      }
+    }
+  }
+
+  markReturned(mission: Mission): void {
+    if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
+      const shuttle = this.findMatchingShuttle(mission.shuttle);
+      if (shuttle) {
+        this.returningMission = mission;
+        this.returningShuttle = shuttle;
+        this.selectedReturnStatus = 'Ready';
+        this.selectedReturnState = 'Fully operational';
+        return;
+      }
+    }
+    this.missionService.updateMissionStatus(mission, 'Returned');
+  }
+
+  onReturnStatusChange(statusName: string): void {
+    this.selectedReturnStatus = statusName;
+    const option = this.returnStatusOptions.find(o => o.name === statusName);
+    if (option) {
+      this.selectedReturnState = option.defaultState;
+    }
+  }
+
+  confirmReturn(): void {
+    if (!this.returningMission) {
+      return;
+    }
+    this.missionService.updateMissionStatus(this.returningMission, 'Returned');
+    if (this.returningShuttle) {
+      this.shuttleService.updateShuttleStatus(
+        this.returningShuttle,
+        this.selectedReturnStatus,
+        this.selectedReturnState
+      );
+    }
+    this.cancelReturn();
+  }
+
+  cancelReturn(): void {
+    this.returningMission = null;
+    this.returningShuttle = null;
   }
 
   deleteMission(mission: Mission): void {
@@ -34,7 +117,21 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     this.adminRouter.setSelectedMenuItem('missionEdit');
   }
 
+  private findMatchingShuttle(travelMethod: string): Shuttle | null {
+    const normalized = (travelMethod || '').trim().toLowerCase();
+    if (!normalized) {
+      return null;
+    }
+    return this.shuttleList.find(s => (s.name || '').trim().toLowerCase() === normalized)
+      || this.shuttleService.findShuttleByName(travelMethod);
+  }
+
   ngOnDestroy() {
-    this.missionSubscription.unsubscribe();
+    if (this.missionSubscription) {
+      this.missionSubscription.unsubscribe();
+    }
+    if (this.shuttleSubscription) {
+      this.shuttleSubscription.unsubscribe();
+    }
   }
 }

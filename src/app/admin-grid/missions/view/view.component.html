@@ -15,7 +15,7 @@
       </div>
 
       <div class="missions__row__block shuttle-col">
-        <span class="desc">Shuttle:</span>
+        <span class="desc">Travel method:</span>
         <br />{{ mission.shuttle || 'none' }}
       </div>
 
@@ -31,14 +31,33 @@
         <span class="desc">Goal:</span><br />{{ mission.goal }}
       </div>
 
-      <div class="missions__row__block" style="flex: 2;">
+      <div class="missions__row__block">
         <span class="desc">Type:</span><br />{{ mission.type }}
+      </div>
+
+      <div class="missions__row__block status-col">
+        <span class="desc">Status:</span><br />{{ getDisplayStatus(mission) || '-' }}
       </div>
 
       <div class="missions__row__block" style="text-align: right;">
         <button (click)="deleteMission(mission);" class="btn btn--orange">DELETE</button>
       </div>
 
+    </div>
+
+    <div class="missions__row__actions">
+      <button (click)="markDepartingSoon(mission)" class="btn btn--status btn--yellow"
+        [ngClass]="{ 'is-active': isStatusReadyToDepart(mission) }">
+        DEPARTING SOON
+      </button>
+      <button (click)="markDeparted(mission)" class="btn btn--status"
+        [ngClass]="{ 'is-active': isStatus(mission, 'Departed') }">
+        DEPARTED
+      </button>
+      <button (click)="markReturned(mission)" class="btn btn--status btn--green"
+        [ngClass]="{ 'is-active': isStatus(mission, 'Returned') }">
+        RETURNED
+      </button>
     </div>
 
   </div>
@@ -48,3 +67,29 @@
 <h2 *ngIf="!missionList || missionList.length === 0" class="missions__null">
   No active missions.
 </h2>
+
+<div class="return-dialog-overlay" *ngIf="returningMission && returningShuttle">
+  <div class="return-dialog">
+    <h3>Mission Returned: {{ returningMission.title }}</h3>
+    <p>Select post-mission status for shuttle <strong>{{ returningShuttle.name }}</strong>:</p>
+
+    <div class="return-dialog__field">
+      <label for="return-shuttle-status">Shuttle status</label>
+      <select id="return-shuttle-status" name="returnShuttleStatus"
+        [ngModel]="selectedReturnStatus" (ngModelChange)="onReturnStatusChange($event)">
+        <option *ngFor="let opt of returnStatusOptions" [value]="opt.name">{{ opt.name }}</option>
+      </select>
+    </div>
+
+    <div class="return-dialog__field">
+      <label for="return-shuttle-state">Condition / notes</label>
+      <input type="text" id="return-shuttle-state" name="returnShuttleState"
+        [(ngModel)]="selectedReturnState" placeholder="Fully operational" />
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmReturn()" class="btn btn--green">CONFIRM RETURN</button>
+      <button (click)="cancelReturn()" class="btn btn--orange">CANCEL</button>
+    </div>
+  </div>
+</div>

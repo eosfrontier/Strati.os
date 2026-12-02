@@ -11,6 +11,7 @@ export class Mission {
     xo?: string;
     icdate: string; // string? Yup. In-game date.
     shuttle: string;
+    status?: string;
     departureTime?: Date;
     delayed: boolean;
     editcounter: number;

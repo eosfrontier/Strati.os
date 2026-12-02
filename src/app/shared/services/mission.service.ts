@@ -122,8 +122,62 @@ export class MissionService {
     );
   }
 
+  public getTravelMethodKind(travelMethod: string): 'none' | 'walking' | 'portal' | 'shuttle' {
+    const normalized = (travelMethod || '').trim().toLowerCase();
+    if (!normalized || normalized === 'none') {
+      return 'none';
+    }
+    if (normalized === 'walking' || normalized === 'walk') {
+      return 'walking';
+    }
+    if (normalized === 'portal') {
+      return 'portal';
+    }
+    return 'shuttle';
+  }
+
+  public isShuttleTravelMethod(travelMethod: string): boolean {
+    return this.getTravelMethodKind(travelMethod) === 'shuttle';
+  }
+
+  public getReadyToDepartStatus(travelMethod: string): string {
+    switch (this.getTravelMethodKind(travelMethod)) {
+      case 'walking':
+        return 'Ready to Depart - Go to Main Entrance';
+      case 'portal':
+        return 'Ready to Depart - Go to Plaza';
+      case 'shuttle':
+        return 'Ready to Depart - Go to Shuttlebay';
+      default:
+        return 'Ready to Depart';
+    }
+  }
+
+  public getDisplayStatus(mission: Mission): string {
+    if (!mission) {
+      return '';
+    }
+    if (mission.status && mission.status.trim()) {
+      return mission.status.trim();
+    }
+    return mission.authorised ? 'Planned' : '';
+  }
+
+  public updateMissionStatus(mission: Mission, status: string): Mission {
+    const updated = Object.assign(new Mission(), mission, { status });
+    this.updateMission(updated);
+    const currentList = this.missionList.getValue();
+    if (Array.isArray(currentList)) {
+      const nextList = currentList.map(item => (
+        (updated._id && item._id === updated._id) || item === mission ? updated : item
+      ));
+      this.setMissionList(nextList);
+    }
+    return updated;
+  }
+
   /** ******** FORM ********** */
-  public convertFormDataToMission(formData: any): Mission {
+  public convertFormDataToMission(formData: any, existing?: Mission): Mission {
 
     const departureTime = new Date();
       departureTime.setSeconds(0);
@@ -150,9 +204,45 @@ export class MissionService {
       mission.authorisedby = formData.authorisedby;
       mission.departureTime = departureTime;
       mission.shuttle = formData.shuttle;
+      mission.status = this.resolveMissionStatus(formData, departureTime, existing);
       mission.editcounter = 0;
       mission.delayed = false;
     return mission;
+  }
+
+  private resolveMissionStatus(formData: any, newDepartureTime: Date, existing?: Mission): string {
+    if (!formData.authorised) {
+      return '';
+    }
+    if (!existing || !existing.authorised) {
+      return 'Planned';
+    }
+    const previousTime = this.formatTimeOfDay(existing.departureTime);
+    const nextTime = this.formatTimeOfDay(newDepartureTime);
+    if (previousTime !== null && nextTime !== null && previousTime !== nextTime) {
+      return 'Planned (time updated)';
+    }
+    const existingStatus = existing.status ? existing.status.trim() : '';
+    if (!existingStatus) {
+      return 'Planned';
+    }
+    if (existingStatus.indexOf('Ready to Depart') === 0) {
+      return this.getReadyToDepartStatus(formData.shuttle);
+    }
+    return existingStatus;
+  }
+
+  private formatTimeOfDay(value: Date | string): string | null {
+    if (value == null || value === '') {
+      return null;
+    }
+    const date = new Date(value);
+    if (isNaN(date.getTime())) {
+      return null;
+    }
+    const hours = date.getHours() < 10 ? `0${date.getHours()}` : `${date.getHours()}`;
+    const minutes = date.getMinutes() < 10 ? `0${date.getMinutes()}` : `${date.getMinutes()}`;
+    return `${hours}:${minutes}`;
   }
 
   public createNewMission(mission: Mission): void {

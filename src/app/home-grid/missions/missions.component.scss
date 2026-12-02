@@ -96,6 +96,22 @@
         &.ic-date, &.departure-time {
             white-space: nowrap;
         }
+        &.mission-status {
+            flex: 1.5;
+
+            &.status--ready {
+                color: $gubatyellow;
+            }
+            &.status--departed {
+                color: $bluebright;
+            }
+            &.status--returned {
+                color: $orbitgreen;
+            }
+            &.status--updated {
+                color: $terminalorange;
+            }
+        }
         .ic-day {
             color: $bluebright;
         }

@@ -88,4 +88,23 @@ describe('MissionsEditComponent', () => {
 
     expect(component.icdate.value).toEqual('18.05.240NT');
   });
+
+  it('should change an approved mission status to Planned (time updated) when departure time changes', () => {
+    const existing = buildMission('18.05.240NT');
+    existing.authorised = true;
+    existing.status = 'Planned';
+    missionService.selectMission(existing);
+
+    fixture = TestBed.createComponent(MissionsEditComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    spyOn(missionService, 'updateMission');
+    component.departureTime.setValue('12:00');
+    component.submitMission();
+
+    expect(missionService.updateMission).toHaveBeenCalled();
+    const updated = (missionService.updateMission as jasmine.Spy).calls.mostRecent().args[0];
+    expect(updated.status).toEqual('Planned (time updated)');
+  });
 });

@@ -294,4 +294,52 @@ describe('Service: ShuttleService', () => {
     expect(refreshReq.request.headers.has('token')).toBeFalsy();
     refreshReq.flush('[]');
   });
+
+  it('should update shuttle status via updateShuttleStatus for On Mission, Damaged, and Ready', () => {
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    const shuttle = new Shuttle();
+    shuttle.id = '8';
+    shuttle.name = 'Louisa';
+    shuttle.serial_number = 'LS-0032';
+    shuttle.class = 'Vespa-class multirole shuttle';
+    shuttle.state = 'Minor scratch';
+    shuttle.status_name = 'Ready';
+    shuttle.status = '0';
+    shuttle.operable = '1';
+    service.shuttleList.next([shuttle]);
+
+    expect(service.findShuttleByName(' louisa ').id).toEqual('8');
+
+    // On Mission preserves existing state note
+    service.updateShuttleStatus(shuttle, 'On Mission');
+    const reqMission = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqMission.request.method).toEqual('PUT');
+    expect(reqMission.request.body.status_name).toEqual('On Mission');
+    expect(reqMission.request.body.status).toEqual('2');
+    expect(reqMission.request.body.operable).toEqual('1');
+    expect(reqMission.request.body.state).toEqual('Minor scratch');
+    reqMission.flush({});
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    // Damaged sets inoperable and custom note
+    service.updateShuttleStatus(shuttle, 'Damaged', 'Thruster leak');
+    const reqDamaged = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqDamaged.request.body.status_name).toEqual('Damaged');
+    expect(reqDamaged.request.body.status).toEqual('3');
+    expect(reqDamaged.request.body.operable).toEqual('0');
+    expect(reqDamaged.request.body.state).toEqual('Thruster leak');
+    reqDamaged.flush({});
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    // Ready brings shuttle back into service
+    service.updateShuttleStatus(shuttle, 'Ready');
+    const reqReady = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqReady.request.body.status_name).toEqual('Ready');
+    expect(reqReady.request.body.status).toEqual('0');
+    expect(reqReady.request.body.operable).toEqual('1');
+    expect(reqReady.request.body.state).toEqual('Fully operational');
+    reqReady.flush({});
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+  });
 });

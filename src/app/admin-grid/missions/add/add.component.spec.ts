@@ -87,4 +87,15 @@ describe('MissionsAddComponent', () => {
     const submitted = (missionService.createNewMission as jasmine.Spy).calls.mostRecent().args[0];
     expect(submitted.icdate).toEqual('05.05.240NT');
   });
+
+  it('should label the field Travel method and include Walking and Portal options', () => {
+    fixture.detectChanges();
+    const label = fixture.nativeElement.querySelector('label[for="shuttle"]');
+    expect(label.textContent.trim()).toEqual('Travel method');
+    const values = Array.from(fixture.nativeElement.querySelectorAll('select#shuttle option'))
+      .map((opt: HTMLOptionElement) => opt.value);
+    expect(values).toContain('none');
+    expect(values).toContain('Walking');
+    expect(values).toContain('Portal');
+  });
 });

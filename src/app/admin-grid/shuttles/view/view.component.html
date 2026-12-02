@@ -23,10 +23,15 @@
         </div>
 
         <div class="shuttles__row__block">
-          <span class="desc">Status:</span><br />{{ shuttle.status_name || '-' }}
+          <span class="desc">Status:</span><br />
+          <select class="status-select" [attr.aria-label]="'Status for ' + shuttle.name"
+            [ngModel]="shuttle.status_name || ''" (ngModelChange)="onStatusChange(shuttle, $event)">
+            <option *ngFor="let statusName of getStatusOptions(shuttle)" [value]="statusName">{{ statusName }}</option>
+          </select>
         </div>
 
-        <div class="shuttles__row__block" style="text-align: right;">
+        <div class="shuttles__row__block shuttles__row__buttons" style="text-align: right;">
+          <button *ngIf="!isReady(shuttle)" (click)="markReady(shuttle)" class="btn btn--green btn--ready">MARK READY</button>
           <button (click)="selectShuttle(shuttle)" class="btn btn--green">EDIT</button>
         </div>
 

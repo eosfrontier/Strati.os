@@ -111,5 +111,31 @@ describe('MissionsComponent', () => {
       '08:00',
       '07:00'
     ]);
+    expect(fixture.nativeElement.querySelector('.missions__header').textContent).toContain('Travel Method');
+    expect(fixture.nativeElement.querySelector('.missions__header').textContent).toContain('Status');
+  });
+
+  it('should display mission statuses and status accent classes on the summary screen', () => {
+    const boarding = createMission('Boarding', '18.05.240NT', 9, 0, 1);
+    boarding.status = 'Ready to Depart - Go to Shuttlebay';
+    const timeChanged = createMission('Rescheduled', '18.05.240NT', 10, 0, 1);
+    timeChanged.status = 'Planned (time updated)';
+    const legacyApproved = createMission('Legacy', '18.05.240NT', 11, 0, 1);
+    legacyApproved.authorised = true;
+    legacyApproved.status = '';
+
+    missionService.missionList.next([boarding, timeChanged, legacyApproved]);
+    fixture.detectChanges();
+
+    const statusCells: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.missions__entry .mission-status')
+    );
+    expect(statusCells.map(c => c.textContent.trim())).toEqual([
+      'Ready to Depart - Go to Shuttlebay',
+      'Planned (time updated)',
+      'Planned'
+    ]);
+    expect(statusCells[0].classList).toContain('status--ready');
+    expect(statusCells[1].classList).toContain('status--updated');
   });
 });

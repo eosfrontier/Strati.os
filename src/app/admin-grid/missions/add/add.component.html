@@ -112,11 +112,13 @@
 
 
   <div class="form__item">
-    <label for="shuttle">Shuttle Needed</label>
+    <label for="shuttle">Travel method</label>
     <div class="form__input">
       <select name="shuttle" id="shuttle" formControlName="shuttle">
 
         <option selected="selected" value="none">(None)</option>
+        <option value="Walking">Walking</option>
+        <option value="Portal">Portal</option>
         <ng-container *ngIf="shuttleList">
           <option *ngFor="let shuttle of shuttleList | orderBy: 'name'" [value]="shuttle.name">{{ shuttle.name }} - {{
             shuttle.class }}</option>

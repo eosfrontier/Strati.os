@@ -1,5 +1,6 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { FormsModule } from '@angular/forms';
 import { OrderModule } from 'ngx-order-pipe';
 import { ShuttlesViewComponent } from './view.component';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
@@ -33,7 +34,7 @@ describe('ShuttlesViewComponent', () => {
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, OrderModule],
+      imports: [HttpClientTestingModule, FormsModule, OrderModule],
       declarations: [ShuttlesViewComponent]
     }).compileComponents();
   }));
@@ -93,5 +94,23 @@ describe('ShuttlesViewComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.shuttles__error').textContent).toContain('401');
+  });
+
+  it('should allow updating shuttle status inline and marking non-ready shuttles Ready', () => {
+    const readyShuttle = buildShuttle('1', 'Ambrotos', 'Ready', '1');
+    const damagedShuttle = buildShuttle('2', 'Louisa', 'Damaged', '0');
+    shuttleService.shuttleList.next([readyShuttle, damagedShuttle]);
+    fixture.detectChanges();
+
+    const rows: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.shuttles__row');
+    expect(rows[0].querySelector('.btn--ready')).toBeNull();
+    expect(rows[1].querySelector('.btn--ready')).toBeTruthy();
+
+    spyOn(shuttleService, 'updateShuttleStatus');
+    component.onStatusChange(readyShuttle, 'Maintenance');
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(readyShuttle, 'Maintenance');
+
+    (rows[1].querySelector('.btn--ready') as HTMLButtonElement).click();
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(damagedShuttle, 'Ready', 'Fully operational');
   });
 });

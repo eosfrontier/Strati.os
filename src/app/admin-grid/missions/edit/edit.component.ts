@@ -111,7 +111,7 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
   }
 
   submitMission(): void {
-    const mission = this.missionService.convertFormDataToMission(this.missionForm.value);
+    const mission = this.missionService.convertFormDataToMission(this.missionForm.value, this.currentMission);
     mission.editcounter = (mission.editcounter + 1);
     this.missionService.updateMission(mission);
     this.adminRouter.setSelectedMenuItem('missionView');

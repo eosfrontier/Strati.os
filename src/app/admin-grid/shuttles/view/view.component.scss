@@ -68,6 +68,25 @@
             width: auto;
         }
 
+        &__buttons {
+            white-space: nowrap;
+        }
+
+        .status-select {
+            background-color: $dark-terminal;
+            border: 0;
+            border-bottom: 2px solid $bluedim;
+            color: $gray;
+            font-size: 1.3rem;
+            margin-top: 0.2rem;
+            outline: 0;
+            padding: 0.3rem 0.6rem;
+
+            option {
+                background-color: #312f2f;
+            }
+        }
+
         &.green {
             border-color: rgba($orbitgreen, 0.33);
         }
@@ -86,6 +105,11 @@
 .btn {
     padding-left: 2.2rem;
     padding-right: 2.2rem;
+
+    &--ready {
+        padding-left: 1.2rem;
+        padding-right: 1.2rem;
+    }
 }
 
 .desc {

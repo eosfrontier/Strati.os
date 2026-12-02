@@ -38,6 +38,27 @@ export class MissionsComponent implements OnInit, OnDestroy {
     return this.dateService.getIcDayOfWeek(icdate, this.currentIcDate);
   }
 
+  getDisplayStatus(mission: Mission): string {
+    return this.missionService.getDisplayStatus(mission);
+  }
+
+  getStatusClass(mission: Mission): string {
+    const status = this.getDisplayStatus(mission).toLowerCase();
+    if (status.indexOf('ready to depart') === 0) {
+      return 'status--ready';
+    }
+    if (status === 'departed') {
+      return 'status--departed';
+    }
+    if (status === 'returned') {
+      return 'status--returned';
+    }
+    if (status === 'planned (time updated)') {
+      return 'status--updated';
+    }
+    return '';
+  }
+
   ngOnDestroy(): void {
     if (this.missionSubscription) {
       this.missionSubscription.unsubscribe();

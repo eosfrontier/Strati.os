@@ -7,7 +7,8 @@
         <div class="missions__rows no-mobile">Type</div>
         <div class="missions__rows no-mobile">CO</div>
         <div class="missions__rows no-mobile">Approved?</div>
-        <div class="missions__rows no-mobile">Shuttle</div>
+        <div class="missions__rows no-mobile">Travel Method</div>
+        <div class="missions__rows mission-status">Status</div>
         <div class="missions__rows text-right">IC Date</div>
         <div class="missions__rows text-right">Departing</div>
     </div>
@@ -24,6 +25,7 @@
             <ng-container *ngIf="!mission.authorised">NO</ng-container>
         </div>
         <div class="missions__rows no-mobile">{{ mission.shuttle }}</div>
+        <div class="missions__rows mission-status" [ngClass]="getStatusClass(mission)">{{ getDisplayStatus(mission) || '-' }}</div>
         <div class="missions__rows text-right ic-date">
             <ng-container *ngIf="mission.icdate; else noDate">
                 <span *ngIf="getDayOfWeek(mission.icdate) as dayName" class="ic-day">{{ dayName + ' ' }}</span>{{ mission.icdate }}

@@ -32,7 +32,7 @@
         box-shadow: $googleShade;
         display: flex;
         flex-direction: column;
-        margin-bottom: 0.2rem;
+        margin-bottom: 0.6rem;
         padding: 0.8rem 1.5rem;
         width: 100%;
 
@@ -47,7 +47,17 @@
 
         &__block {
             flex: 1;
+            padding-right: 0.8rem;
             width: auto;
+        }
+
+        &__actions {
+            border-top: 1px solid rgba($soedark, 0.25);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            padding-top: 0.8rem;
+            width: 100%;
         }
 
         &.green {
@@ -72,9 +82,95 @@
 .btn {
     padding-left: 2.2rem;
     padding-right: 2.2rem;
+
+    &--status {
+        font-size: 1.2rem;
+        margin-left: 0;
+        padding: 0.5rem 1.2rem;
+
+        &.is-active {
+            background-color: rgba($beaconblue, 0.2);
+            font-weight: bold;
+        }
+    }
+
+    &--yellow {
+        border-color: $gubatyellow;
+        color: $gubatyellow;
+
+        &.is-active {
+            background-color: rgba($gubatyellow, 0.2);
+        }
+    }
+
+    &--green.is-active {
+        background-color: rgba($orbitgreen, 0.2);
+    }
 }
 
 .desc {
     opacity: 0.5;
     font-size: 1rem;
+}
+
+.return-dialog-overlay {
+    align-items: center;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    height: 100vh;
+    justify-content: center;
+    left: 0;
+    position: fixed;
+    top: 0;
+    width: 100vw;
+    z-index: 998;
+}
+
+.return-dialog {
+    background: $dark-terminal;
+    border-bottom: 2px solid $orbitgreen;
+    border-radius: 3px;
+    box-shadow: $googleShade;
+    max-width: 48rem;
+    padding: 2.4rem;
+    width: 90%;
+    z-index: 999;
+
+    h3 {
+        color: $orbitgreen;
+        margin-top: 0;
+    }
+
+    &__field {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 1.4rem;
+
+        label {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+            text-transform: uppercase;
+        }
+
+        select, input {
+            background-color: $dark-alt;
+            border: 0;
+            border-bottom: 2px solid $bluedim;
+            color: $gray;
+            font-size: 1.4rem;
+            outline: 0;
+            padding: 0.8rem;
+        }
+
+        option {
+            background-color: #312f2f;
+        }
+    }
+
+    &__buttons {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 1.6rem;
+    }
 }

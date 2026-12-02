@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { Shuttle } from '../../../shared/models/shuttle';
+import { Shuttle, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { AdminMenuService } from '../../admin-menu.service';
 
@@ -15,6 +15,7 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
   shuttleError: string;
   shuttleSubscription: Subscription;
   errorSubscription: Subscription;
+  defaultStatusNames: string[] = SHUTTLE_STATUS_OPTIONS.map(o => o.name);
 
   constructor(
     private shuttleService: ShuttleService,
@@ -28,6 +29,29 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
     this.errorSubscription = this.shuttleService.getShuttleError().subscribe(err => {
       this.shuttleError = err;
     });
+  }
+
+  getStatusOptions(shuttle: Shuttle): string[] {
+    const current = shuttle && shuttle.status_name ? shuttle.status_name.trim() : '';
+    if (current && !this.defaultStatusNames.some(n => n.toLowerCase() === current.toLowerCase())) {
+      return [current, ...this.defaultStatusNames];
+    }
+    return this.defaultStatusNames;
+  }
+
+  isReady(shuttle: Shuttle): boolean {
+    if (!shuttle) {
+      return false;
+    }
+    return shuttle.operable !== '0' && (shuttle.status_name || '').trim().toLowerCase() === 'ready';
+  }
+
+  onStatusChange(shuttle: Shuttle, statusName: string): void {
+    this.shuttleService.updateShuttleStatus(shuttle, statusName);
+  }
+
+  markReady(shuttle: Shuttle): void {
+    this.shuttleService.updateShuttleStatus(shuttle, 'Ready', 'Fully operational');
   }
 
   addShuttle(): void {

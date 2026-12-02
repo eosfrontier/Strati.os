@@ -175,4 +175,137 @@ describe('Service: MissionService', () => {
     expect(service.sortMissions(null)).toBeNull();
     expect(service.sortMissions([])).toEqual([]);
   });
+
+  it('should set status to Planned when saving an approved mission and empty when unapproved', () => {
+    const approved = service.convertFormDataToMission({
+      priority: 1,
+      icdate: '18.05.240NT',
+      departureTime: '09:00',
+      colorcode: 'green',
+      title: 'Approved Mission',
+      type: 'Recon',
+      goal: 'Goal',
+      authorised: true,
+      authorisedby: 'Cmdr',
+      shuttle: 'Walking',
+      xo: 'Lead'
+    });
+    expect(approved.status).toEqual('Planned');
+
+    const unapproved = service.convertFormDataToMission({
+      priority: 1,
+      icdate: '18.05.240NT',
+      departureTime: '09:00',
+      colorcode: 'gray',
+      title: 'Draft Mission',
+      type: 'Recon',
+      goal: 'Goal',
+      authorised: false,
+      authorisedby: '',
+      shuttle: 'Portal',
+      xo: 'Lead'
+    });
+    expect(unapproved.status).toEqual('');
+  });
+
+  it('should update status to Planned (time updated) when an approved mission time is modified', () => {
+    const existing = buildMission({
+      _id: 'm1',
+      authorised: true,
+      status: 'Planned',
+      shuttle: 'Walking',
+      departureTime: localTime(2026, 11, 22, 9, 0)
+    });
+
+    const sameTime = service.convertFormDataToMission({
+      _id: 'm1',
+      priority: 5,
+      icdate: '18.05.240NT',
+      departureTime: '09:00',
+      colorcode: 'gray',
+      title: 'Mission',
+      type: 'Recon',
+      goal: 'Updated goal',
+      authorised: true,
+      authorisedby: 'Command',
+      shuttle: 'Walking',
+      xo: 'Commander'
+    }, existing);
+    expect(sameTime.status).toEqual('Planned');
+
+    const changedTime = service.convertFormDataToMission({
+      _id: 'm1',
+      priority: 5,
+      icdate: '18.05.240NT',
+      departureTime: '11:30',
+      colorcode: 'gray',
+      title: 'Mission',
+      type: 'Recon',
+      goal: 'Updated goal',
+      authorised: true,
+      authorisedby: 'Command',
+      shuttle: 'Walking',
+      xo: 'Commander'
+    }, existing);
+    expect(changedTime.status).toEqual('Planned (time updated)');
+  });
+
+  it('should refresh Ready to Depart assembly point if travel method changes without a time change', () => {
+    const existing = buildMission({
+      _id: 'm2',
+      authorised: true,
+      status: 'Ready to Depart - Go to Main Entrance',
+      shuttle: 'Walking',
+      departureTime: localTime(2026, 11, 22, 10, 0)
+    });
+
+    const switchedToShuttle = service.convertFormDataToMission({
+      _id: 'm2',
+      priority: 5,
+      icdate: '18.05.240NT',
+      departureTime: '10:00',
+      colorcode: 'gray',
+      title: 'Mission',
+      type: 'Recon',
+      goal: 'Goal',
+      authorised: true,
+      authorisedby: 'Command',
+      shuttle: 'Louisa',
+      xo: 'Commander'
+    }, existing);
+    expect(switchedToShuttle.status).toEqual('Ready to Depart - Go to Shuttlebay');
+  });
+
+  it('should compute Ready to Depart status strings based on travel method', () => {
+    expect(service.getReadyToDepartStatus('Walking')).toEqual('Ready to Depart - Go to Main Entrance');
+    expect(service.getReadyToDepartStatus('Walk')).toEqual('Ready to Depart - Go to Main Entrance');
+    expect(service.getReadyToDepartStatus('Portal')).toEqual('Ready to Depart - Go to Plaza');
+    expect(service.getReadyToDepartStatus('Ambrotos')).toEqual('Ready to Depart - Go to Shuttlebay');
+    expect(service.getReadyToDepartStatus('none')).toEqual('Ready to Depart');
+    expect(service.getReadyToDepartStatus('')).toEqual('Ready to Depart');
+    expect(service.isShuttleTravelMethod('Walking')).toBeFalsy();
+    expect(service.isShuttleTravelMethod('Portal')).toBeFalsy();
+    expect(service.isShuttleTravelMethod('none')).toBeFalsy();
+    expect(service.isShuttleTravelMethod('Ambrotos')).toBeTruthy();
+  });
+
+  it('should update mission status via API and sync local missionList', () => {
+    const mission = buildMission({
+      _id: 'm3',
+      title: 'Escort',
+      icdate: '18.05.240NT',
+      departureTime: localTime(2026, 11, 22, 12, 0),
+      status: 'Planned'
+    });
+    service.missionList.next([mission]);
+
+    const updated = service.updateMissionStatus(mission, 'Departed');
+    expect(updated.status).toEqual('Departed');
+    expect(service.missionList.getValue()[0].status).toEqual('Departed');
+
+    const req = httpMock.expectOne(environment.MISSIONS.API_URL + 'update');
+    expect(req.request.method).toEqual('POST');
+    expect(req.request.body.status).toEqual('Departed');
+    req.flush({ ok: true });
+  });
 });

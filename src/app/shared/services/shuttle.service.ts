@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { Shuttle, ShuttleClass } from '../models/shuttle';
+import { Shuttle, ShuttleClass, SHUTTLE_STATUS_OPTIONS } from '../models/shuttle';
 import { environment } from '../../../environments/environment';
 
 
@@ -189,6 +189,43 @@ export class ShuttleService {
     );
   }
 
+  public updateShuttleStatus(shuttle: Shuttle, statusName: string, stateOverride?: string): void {
+    if (!shuttle || !shuttle.id) {
+      return;
+    }
+    const trimmed = (statusName || '').trim();
+    const option = SHUTTLE_STATUS_OPTIONS.find(
+      o => o.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    const nextName = option ? option.name : trimmed;
+    let nextState = shuttle.state;
+    if (stateOverride !== undefined) {
+      nextState = stateOverride.trim();
+    } else if (option) {
+      if (option.name === 'On Mission') {
+        nextState = shuttle.state || option.defaultState;
+      } else {
+        nextState = option.defaultState;
+      }
+    }
+    const updated = Object.assign(new Shuttle(), shuttle, {
+      status_name: nextName,
+      status: this.resolveStatusCode(nextName, shuttle.status),
+      operable: option ? option.operable : shuttle.operable,
+      state: nextState
+    });
+    this.updateShuttle(updated);
+  }
+
+  public findShuttleByName(name: string): Shuttle | null {
+    const normalized = (name || '').trim().toLowerCase();
+    if (!normalized) {
+      return null;
+    }
+    const list = this.shuttleList.getValue() || [];
+    return list.find(s => (s.name || '').trim().toLowerCase() === normalized) || null;
+  }
+
   public deleteShuttle(shuttle: Shuttle): void {
     if (!shuttle || !shuttle.id) {
       return;
@@ -266,11 +303,9 @@ export class ShuttleService {
 
   private resolveStatusCode(statusName: string, fallback?: string): string {
     const normalized = (statusName || '').trim().toLowerCase();
-    if (normalized === 'ready') {
-      return '0';
-    }
-    if (normalized === 'on mission') {
-      return '2';
+    const matched = SHUTTLE_STATUS_OPTIONS.find(o => o.name.toLowerCase() === normalized);
+    if (matched) {
+      return matched.code;
     }
     return fallback !== undefined && fallback !== null ? String(fallback) : '0';
   }
