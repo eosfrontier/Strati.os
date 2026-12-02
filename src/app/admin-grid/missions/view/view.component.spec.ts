@@ -157,6 +157,33 @@ describe('MissionsViewComponent', () => {
       'Departed'
     );
     expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(louisa, 'On Mission');
+
+    // With pilots assigned, resolves primary pilot characterID and populates assignedToId
+    const piloted = createMission('Piloted Mission', '18.05.240NT', 12, 0, 1, 'Louisa');
+    piloted.pilot1 = 'Alice Pilot';
+    piloted.pilot2 = 'Bob Implant';
+    component.markDeparted(piloted);
+    httpMock.expectOne(environment.EVENT_PLAYERS.API_URL).flush([
+      { characterID: '42', character_name: 'Alice Pilot', sheet_status: 'active' },
+      { characterID: '77', character_name: 'Bob Implant', sheet_status: 'active' }
+    ]);
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'On Mission',
+      undefined,
+      { assignedToId: '42' }
+    );
+
+    // Falls back to assignedToName if pilot is not in current-event players list
+    const unlisted = createMission('Reserve Pilot Mission', '18.05.240NT', 13, 0, 1, 'Louisa');
+    unlisted.pilot1 = 'Offline Reserve';
+    component.markDeparted(unlisted);
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'On Mission',
+      undefined,
+      { assignedToName: 'Offline Reserve' }
+    );
   });
 
   it('should immediately mark non-shuttle missions Returned, and prompt for shuttle status on shuttle return', () => {
@@ -225,15 +252,21 @@ describe('MissionsViewComponent', () => {
     expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
       louisa,
       'In-Repair',
-      'Severe Damage (Extensive Repairs) (1 day)'
+      'Severe Damage (Extensive Repairs) (1 day)',
+      { assignedToId: null, assignedToName: null }
     );
     expect(component.returningMission).toBeNull();
 
-    // Confirming return as Missing omits condition override
+    // Confirming return as Missing omits condition override and clears assignee
     const missingMission = createMission('Lost Shuttle Mission', '18.05.240NT', 12, 0, 1, 'Louisa');
     component.markReturned(missingMission);
     component.onReturnStatusChange('Missing');
     component.confirmReturn();
-    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(louisa, 'Missing');
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'Missing',
+      undefined,
+      { assignedToId: null, assignedToName: null }
+    );
   });
 });

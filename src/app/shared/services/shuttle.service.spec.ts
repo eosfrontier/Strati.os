@@ -361,6 +361,27 @@ describe('Service: ShuttleService', () => {
     expect(reqReady.request.body.state).toEqual('Fully operational');
     reqReady.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    // Pilot assignment by ID omits stale assigned_to_name
+    shuttle.assigned_to_name = 'Previous Pilot';
+    shuttle.assigned_to_id = '99';
+    service.updateShuttleStatus(shuttle, 'On Mission', undefined, { assignedToId: '42' });
+    const reqAssignedId = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqAssignedId.request.body.assigned_to_id).toEqual('42');
+    expect(reqAssignedId.request.body.assigned_to_name).toBeUndefined();
+    reqAssignedId.flush({});
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    // Clearing assignment sets both paired fields to null
+    service.updateShuttleStatus(shuttle, 'Returned from Mission', 'Fully operational', {
+      assignedToId: null,
+      assignedToName: null
+    });
+    const reqCleared = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqCleared.request.body.assigned_to_id).toBeNull();
+    expect(reqCleared.request.body.assigned_to_name).toBeNull();
+    reqCleared.flush({});
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
   });
 
   it('should treat 404 on getAll as an empty list and surface 400 API error messages', () => {

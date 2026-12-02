@@ -42,7 +42,7 @@
             <div class="shuttles__col shuttles__col--class no-mobile">{{ shuttle.class || '-' }}</div>
             <div class="shuttles__col no-mobile">{{ shuttle.type || '-' }}</div>
             <div class="shuttles__col shuttles__col--cap no-mobile text-right">{{ shuttle.capacity || '-' }}</div>
-            <div class="shuttles__col no-mobile">{{ shuttle.assigned_to_name || '-' }}</div>
+            <div class="shuttles__col no-mobile shuttle-assigned">{{ getAssignedPilotsDisplay(shuttle) }}</div>
             <div class="shuttles__col shuttle-status" [ngClass]="statusGroup.accentClass">{{ shuttle.status_name || '-' }}</div>
             <div class="shuttles__col shuttles__col--condition shuttle-condition"
               [class.condition--grounded]="!conditionGroup.isFlyable">

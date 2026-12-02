@@ -2,7 +2,9 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { Shuttle, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../shared/models/shuttle';
+import { Mission } from '../../shared/models/mission';
 import { ShuttleService } from '../../shared/services/shuttle.service';
+import { MissionService } from '../../shared/services/mission.service';
 
 export interface ShuttleConditionGroup {
   condition: string;
@@ -35,18 +37,64 @@ export class ShuttleStatusComponent implements OnInit, OnDestroy {
   faChevronDown = faChevronDown;
 
   private shuttleSubscription: Subscription;
+  private missionSubscription: Subscription;
   private errorSubscription: Subscription;
+  private missionList: Mission[] = [];
 
-  constructor(private shuttleService: ShuttleService) { }
+  constructor(
+    private shuttleService: ShuttleService,
+    private missionService: MissionService
+  ) { }
 
   ngOnInit(): void {
     this.shuttleSubscription = this.shuttleService.getShuttleList().subscribe(shuttles => {
       this.baseGroups = this.buildGroups(shuttles || []);
     });
+    this.missionSubscription = this.missionService.getMissionList().subscribe(missions => {
+      this.missionList = missions || [];
+    });
     this.errorSubscription = this.shuttleService.getShuttleError().subscribe(err => {
       this.shuttleError = err;
     });
     this.shuttleService.refreshShuttles();
+  }
+
+  getAssignedPilotsDisplay(shuttle: Shuttle): string {
+    if (!shuttle) {
+      return '-';
+    }
+    const seen = new Set<string>();
+    const names: string[] = [];
+    const addName = (raw: string) => {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) {
+        return;
+      }
+      const key = trimmed.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        names.push(trimmed);
+      }
+    };
+
+    const status = (shuttle.status_name || '').trim().toLowerCase();
+    const shuttleName = (shuttle.name || '').trim().toLowerCase();
+    if (status === 'on mission' && shuttleName) {
+      const activeMission = this.missionList.find(m =>
+        (m.shuttle || '').trim().toLowerCase() === shuttleName
+        && this.missionService.getDisplayStatus(m).toLowerCase() === 'departed'
+      );
+      if (activeMission) {
+        addName(activeMission.pilot1);
+        addName(activeMission.pilot2);
+      }
+    }
+
+    if (shuttle.assigned_to_name) {
+      shuttle.assigned_to_name.split(/[,;]+/).forEach(part => addName(part));
+    }
+
+    return names.length > 0 ? names.join(', ') : '-';
   }
 
   getRowAccentClass(shuttle: Shuttle): string {
@@ -170,6 +218,9 @@ export class ShuttleStatusComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (this.shuttleSubscription) {
       this.shuttleSubscription.unsubscribe();
+    }
+    if (this.missionSubscription) {
+      this.missionSubscription.unsubscribe();
     }
     if (this.errorSubscription) {
       this.errorSubscription.unsubscribe();

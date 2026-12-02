@@ -6,6 +6,11 @@ import { Shuttle, ShuttleClass, FLYABLE_SHUTTLE_STATES, SHUTTLE_STATUS_OPTIONS }
 import { environment } from '../../../environments/environment';
 
 
+export interface ShuttleAssignment {
+  assignedToId?: string | null;
+  assignedToName?: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -251,7 +256,12 @@ export class ShuttleService {
     return this.isShuttleFlyable(shuttle);
   }
 
-  public updateShuttleStatus(shuttle: Shuttle, statusName: string, stateOverride?: string): void {
+  public updateShuttleStatus(
+    shuttle: Shuttle,
+    statusName: string,
+    stateOverride?: string,
+    assignment?: ShuttleAssignment
+  ): void {
     if (!shuttle || !shuttle.id) {
       return;
     }
@@ -269,6 +279,19 @@ export class ShuttleService {
       updated.state = stateOverride.trim();
       // Omit `operable` so Orthanc derives -1/0/1 from `esb_shuttle_conditions`.
       delete updated.operable;
+    }
+    if (assignment) {
+      if (assignment.assignedToId && this.isPositiveIntString(assignment.assignedToId)) {
+        updated.assigned_to_id = String(assignment.assignedToId).trim();
+        // Omit companion field to prevent Orthanc 400 paired-field conflict with stale name.
+        delete updated.assigned_to_name;
+      } else if (assignment.assignedToName && assignment.assignedToName.trim()) {
+        updated.assigned_to_name = assignment.assignedToName.trim();
+        delete updated.assigned_to_id;
+      } else if (assignment.assignedToId === null || assignment.assignedToName === null) {
+        updated.assigned_to_id = null;
+        updated.assigned_to_name = null;
+      }
     }
     this.sanitizeReadOnlySkillId(updated);
     this.updateShuttle(updated);

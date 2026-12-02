@@ -3,7 +3,10 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { ShuttleStatusComponent } from './shuttle-status.component';
 import { ShuttleService } from '../../shared/services/shuttle.service';
+import { MissionService } from '../../shared/services/mission.service';
+import { DateService } from '../../shared/services/date.service';
 import { Shuttle } from '../../shared/models/shuttle';
+import { Mission } from '../../shared/models/mission';
 import { environment } from '../../../environments/environment';
 
 function buildShuttle(overrides: Partial<Shuttle>): Shuttle {
@@ -27,22 +30,26 @@ describe('ShuttleStatusComponent', () => {
   let component: ShuttleStatusComponent;
   let fixture: ComponentFixture<ShuttleStatusComponent>;
   let shuttleService: ShuttleService;
+  let missionService: MissionService;
   let httpMock: HttpTestingController;
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, FontAwesomeModule],
       declarations: [ShuttleStatusComponent],
-      providers: [ShuttleService]
+      providers: [DateService, MissionService, ShuttleService]
     }).compileComponents();
   }));
 
   beforeEach(() => {
     shuttleService = TestBed.inject(ShuttleService);
+    missionService = TestBed.inject(MissionService);
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ShuttleStatusComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+    httpMock.match(environment.DATETIME.API_URL);
+    httpMock.match(environment.MISSIONS.API_URL);
     httpMock.match(environment.SHUTTLE.API_URL);
   });
 
@@ -95,5 +102,34 @@ describe('ShuttleStatusComponent', () => {
     shuttleService.shuttleError.next('Failed to load shuttles.');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.shuttles__error').textContent).toContain('Failed to load shuttles.');
+  });
+
+  it('should display both assigned pilot names for an On Mission shuttle without duplicating Pilot 1', () => {
+    const activeMission = new Mission();
+    activeMission._id = 'm1';
+    activeMission.title = 'Recon';
+    activeMission.shuttle = 'Najat';
+    activeMission.status = 'Departed';
+    activeMission.pilot1 = 'Alice Pilot';
+    activeMission.pilot2 = 'Bob Implant';
+    activeMission.icdate = '18.05.240NT';
+    activeMission.departureTime = new Date(2026, 10, 22, 10, 0, 0, 0);
+    activeMission.priority = 1;
+
+    missionService.missionList.next([activeMission]);
+    shuttleService.shuttleList.next([
+      buildShuttle({
+        id: '1', name: 'Najat', base: 'Bastion', status_name: 'On Mission',
+        state: 'Fully operational', assigned_to_id: '42', assigned_to_name: 'Alice Pilot'
+      }),
+      buildShuttle({
+        id: '2', name: 'Ambrotos', base: 'Bastion', status_name: 'Ready',
+        state: 'Fully operational', assigned_to_name: null
+      })
+    ]);
+    fixture.detectChanges();
+
+    const assignedCells: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.shuttle-assigned'));
+    expect(assignedCells.map(c => c.textContent.trim())).toEqual(['-', 'Alice Pilot, Bob Implant']);
   });
 });

@@ -72,6 +72,16 @@ export class PlayerService {
     );
   }
 
+  public getPlayerByName(name: string): Observable<EventPlayer | null> {
+    const normalized = (name || '').trim().toLowerCase();
+    if (!normalized) {
+      return of(null);
+    }
+    return this.getPlayers().pipe(
+      map(players => players.find(player => player.name.toLowerCase() === normalized) || null)
+    );
+  }
+
   public getCharacterSkills(characterId: number | string): Observable<CharacterSkillEntry[]> {
     const id = characterId !== null && characterId !== undefined ? String(characterId).trim() : '';
     if (!id) {

@@ -1,7 +1,9 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { MissionService } from '../../../shared/services/mission.service';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
+import { PlayerService } from '../../../shared/services/player.service';
 import { Mission } from '../../../shared/models/mission';
 import {
   Shuttle,
@@ -34,6 +36,7 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   constructor(
     private missionService: MissionService,
     private shuttleService: ShuttleService,
+    private playerService: PlayerService,
     private adminRouter: AdminMenuService
   ) { }
 
@@ -84,7 +87,19 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
       const shuttle = this.findMatchingShuttle(mission.shuttle);
       if (shuttle) {
-        this.shuttleService.updateShuttleStatus(shuttle, 'On Mission');
+        const primaryPilot = ((mission.pilot1 || '').trim() || (mission.pilot2 || '').trim());
+        if (!primaryPilot) {
+          this.shuttleService.updateShuttleStatus(shuttle, 'On Mission');
+          return;
+        }
+        // Orthanc `esb_shuttles.assigned_to` stores a single positive integer characterID.
+        this.playerService.getPlayerByName(primaryPilot).pipe(take(1)).subscribe(player => {
+          if (player && player.id && /^[1-9]\d*$/.test(player.id)) {
+            this.shuttleService.updateShuttleStatus(shuttle, 'On Mission', undefined, { assignedToId: player.id });
+          } else {
+            this.shuttleService.updateShuttleStatus(shuttle, 'On Mission', undefined, { assignedToName: primaryPilot });
+          }
+        });
       }
     }
   }
@@ -142,16 +157,20 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     }
     this.missionService.updateMissionStatus(this.returningMission, 'Returned');
     if (this.returningShuttle) {
+      const clearAssignment = { assignedToId: null, assignedToName: null };
       if (this.shouldShowReturnCondition) {
         this.shuttleService.updateShuttleStatus(
           this.returningShuttle,
           this.selectedReturnStatus,
-          this.selectedReturnState
+          this.selectedReturnState,
+          clearAssignment
         );
       } else {
         this.shuttleService.updateShuttleStatus(
           this.returningShuttle,
-          this.selectedReturnStatus
+          this.selectedReturnStatus,
+          undefined,
+          clearAssignment
         );
       }
     }
