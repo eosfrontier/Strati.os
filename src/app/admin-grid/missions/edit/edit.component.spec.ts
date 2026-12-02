@@ -174,6 +174,13 @@ describe('MissionsEditComponent', () => {
     expect(xoInput.getAttribute('list')).toEqual('event-player-suggestions');
     expect(authInput.getAttribute('list')).toEqual('event-player-suggestions');
 
+    component.authorised.setValue(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input#authorisedby')).toBeNull();
+    component.authorised.setValue(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('input#authorisedby')).toBeTruthy();
+
     const datalistOptions: HTMLOptionElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('datalist#event-player-suggestions option')
     );

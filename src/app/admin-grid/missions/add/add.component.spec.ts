@@ -153,8 +153,14 @@ describe('MissionsAddComponent', () => {
     fixture.detectChanges();
 
     const xoInput: HTMLInputElement = fixture.nativeElement.querySelector('input#xo');
-    const authInput: HTMLInputElement = fixture.nativeElement.querySelector('input#authorisedby');
     expect(xoInput.getAttribute('list')).toEqual('event-player-suggestions');
+    // Authorised by stays hidden until Authorised? is checked
+    expect(fixture.nativeElement.querySelector('input#authorisedby')).toBeNull();
+
+    component.authorised.setValue(true);
+    fixture.detectChanges();
+    const authInput: HTMLInputElement = fixture.nativeElement.querySelector('input#authorisedby');
+    expect(authInput).toBeTruthy();
     expect(authInput.getAttribute('list')).toEqual('event-player-suggestions');
 
     const datalistOptions: HTMLOptionElement[] = Array.from(

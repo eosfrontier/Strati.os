@@ -82,6 +82,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
   get type() { return this.missionForm.controls.type; }
   get colorcode() { return this.missionForm.controls.colorcode; }
   get xo() { return this.missionForm.controls.xo; }
+  get authorised() { return this.missionForm.controls.authorised; }
   get shuttle() { return this.missionForm.controls.shuttle; }
   get icdate() { return this.missionForm.controls.icdate; }
   get departureTime() { return this.missionForm.controls.departureTime; }

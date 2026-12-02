@@ -45,10 +45,7 @@
       <app-form-error-field [displayError]="isValid(departureTime)" errorMsg='This is not a valid time.'>
       </app-form-error-field>
     </div>
-  </div>
 
-
-  <div class="form__row">
     <div class="form__item form__item--compact">
       <label for="priority">Priority</label>
       <div class="form__input" [ngClass]="fieldCss(priority)">
@@ -57,16 +54,6 @@
       </div>
       <app-form-error-field [displayError]="isValid(priority)"
         errorMsg='he priority is invalid/missing It can be a number from 0 to 9.'></app-form-error-field>
-    </div>
-
-    <div class="form__item">
-      <label for="type">Mission type</label>
-      <div class="form__input" [ngClass]="fieldCss(type)">
-        <input type="text" formControlName="type" id="type" name="type" placeholder="Combat" />
-      </div>
-      <app-form-error-field [displayError]="isValid(type)"
-        errorMsg='What kind of mission will this be? Or are you planning to send soldiers to do xeno-archeology?'>
-      </app-form-error-field>
     </div>
 
     <div class="form__item">
@@ -85,38 +72,48 @@
   </div>
 
 
-  <div class="form__item">
-    <label for="goal">Mission goal</label>
-    <div class="form__input" [ngClass]="fieldCss(goal)">
-      <input type="text" formControlName="goal" id="goal" name="goal" placeholder="Keep it less than 200 letters short."
-        maxlength="200" />
-    </div>
-    <app-form-error-field [displayError]="isValid(goal)"
-      errorMsg='This mission is missing a goal. Are you going to just go out there and figure it out on the way there? No.'>
-    </app-form-error-field>
-  </div>
-
-
-  <div class="form__item">
-    <label for="xo">Mission Leader (CO)</label>
-    <div class="form__input" [ngClass]="fieldCss(xo)">
-      <input type="text" formControlName="xo" id="xo" name="xo" list="event-player-suggestions" placeholder="" />
+  <div class="form__row">
+    <div class="form__item form__item--fifth">
+      <label for="type">Mission type</label>
+      <div class="form__input" [ngClass]="fieldCss(type)">
+        <input type="text" formControlName="type" id="type" name="type" placeholder="Combat" />
+      </div>
+      <app-form-error-field [displayError]="isValid(type)"
+        errorMsg='What kind of mission will this be? Or are you planning to send soldiers to do xeno-archeology?'>
+      </app-form-error-field>
     </div>
 
-    <app-form-error-field [displayError]="isValid(xo)"
-      errorMsg='A mission without someone being responsible. Excellent use of your budget.'>
-    </app-form-error-field>
+    <div class="form__item form__item--four-fifths">
+      <label for="goal">Mission goal</label>
+      <div class="form__input" [ngClass]="fieldCss(goal)">
+        <input type="text" formControlName="goal" id="goal" name="goal" placeholder="Keep it less than 200 letters short."
+          maxlength="200" />
+      </div>
+      <app-form-error-field [displayError]="isValid(goal)"
+        errorMsg='This mission is missing a goal. Are you going to just go out there and figure it out on the way there? No.'>
+      </app-form-error-field>
+    </div>
   </div>
 
 
   <div class="form__row">
+    <div class="form__item">
+      <label for="xo">Mission Leader (CO)</label>
+      <div class="form__input" [ngClass]="fieldCss(xo)">
+        <input type="text" formControlName="xo" id="xo" name="xo" list="event-player-suggestions" placeholder="" />
+      </div>
+      <app-form-error-field [displayError]="isValid(xo)"
+        errorMsg='A mission without someone being responsible. Excellent use of your budget.'>
+      </app-form-error-field>
+    </div>
+
     <div class="form__item form__item--checkbox">
       <label for="authorised">Authorised?</label>
       <input formControlName="authorised" id="authorised" name="authorised" type="checkbox" value="authorised" />
       <div class="form__checkbox"></div>
     </div>
 
-    <div class="form__item">
+    <div class="form__item" *ngIf="authorised.value">
       <label for="authorisedby">Authorised by</label>
       <div class="form__input">
         <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby"
