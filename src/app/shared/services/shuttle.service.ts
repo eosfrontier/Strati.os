@@ -120,11 +120,17 @@ export class ShuttleService {
     shuttle.name = (formData.name || '').trim();
     shuttle.serial_number = (formData.serial_number || '').trim();
     shuttle.class = selectedClass ? selectedClass.name : (formData.class || '').trim();
-    shuttle.base = (formData.base || '').trim();
+    const base = (formData.base || '').trim();
+    if (base) {
+      shuttle.base = base;
+    }
     shuttle.state = (formData.state || '').trim();
     shuttle.status_name = (formData.status_name || '').trim();
-    shuttle.status = this.resolveStatusCode(shuttle.status_name, existing ? existing.status : undefined);
-    shuttle.operable = formData.operable ? '1' : '0';
+    // Omit numeric `status` and `operable` when `state` is present so Orthanc resolves them
+    // from its lookup tables without triggering paired-field conflict 400 errors (e.g. Destroyed = -1).
+    if (!shuttle.state && formData.operable !== undefined && formData.operable !== null) {
+      shuttle.operable = formData.operable ? '1' : '0';
+    }
 
     if (selectedClass) {
       shuttle.class_id = selectedClass.id !== null && selectedClass.id !== undefined ? String(selectedClass.id) : undefined;
@@ -134,16 +140,20 @@ export class ShuttleService {
         : '';
       shuttle.armor = selectedClass.armor !== undefined ? selectedClass.armor : null;
       shuttle.required_skill = resolvedRequiredSkill || selectedClass.required_skill || '';
-      if (selectedClass.required_skill_id !== null && selectedClass.required_skill_id !== undefined) {
-        shuttle.required_skill_id = String(selectedClass.required_skill_id);
+      if (this.isPositiveIntString(selectedClass.required_skill_id)) {
+        shuttle.required_skill_id = String(selectedClass.required_skill_id).trim();
       }
     } else if (existing) {
-      shuttle.class_id = existing.class_id;
+      if (!shuttle.class || shuttle.class.toLowerCase() === (existing.class || '').trim().toLowerCase()) {
+        shuttle.class_id = existing.class_id;
+      }
       shuttle.type = existing.type;
       shuttle.capacity = existing.capacity;
       shuttle.armor = existing.armor;
       shuttle.required_skill = existing.required_skill;
-      shuttle.required_skill_id = existing.required_skill_id;
+      if (this.isPositiveIntString(existing.required_skill_id)) {
+        shuttle.required_skill_id = String(existing.required_skill_id).trim();
+      }
     }
 
     if (existing) {
@@ -209,17 +219,21 @@ export class ShuttleService {
       return;
     }
     const trimmed = (statusName || '').trim();
-    const option = SHUTTLE_STATUS_OPTIONS.find(
-      o => o.name.toLowerCase() === trimmed.toLowerCase()
+    const matched = SHUTTLE_STATUS_OPTIONS.find(
+      name => name.toLowerCase() === trimmed.toLowerCase()
     );
-    const nextName = option ? option.name : trimmed;
-    const nextState = stateOverride !== undefined ? stateOverride.trim() : shuttle.state;
+    const nextName = matched || trimmed;
     const updated = Object.assign(new Shuttle(), shuttle, {
-      status_name: nextName,
-      status: this.resolveStatusCode(nextName, shuttle.status),
-      operable: this.computeOperable(nextName, nextState),
-      state: nextState
+      status_name: nextName
     });
+    // Omit numeric `status` so Orthanc resolves it authoritatively from `status_name`.
+    delete updated.status;
+    if (stateOverride !== undefined) {
+      updated.state = stateOverride.trim();
+      // Omit `operable` so Orthanc derives -1/0/1 from `esb_shuttle_conditions`.
+      delete updated.operable;
+    }
+    this.sanitizeReadOnlySkillId(updated);
     this.updateShuttle(updated);
   }
 
@@ -229,9 +243,11 @@ export class ShuttleService {
     }
     const nextState = (stateName || '').trim();
     const updated = Object.assign(new Shuttle(), shuttle, {
-      state: nextState,
-      operable: this.computeOperable(shuttle.status_name, nextState)
+      state: nextState
     });
+    // Omit `operable` so Orthanc derives -1/0/1 from `esb_shuttle_conditions`.
+    delete updated.operable;
+    this.sanitizeReadOnlySkillId(updated);
     this.updateShuttle(updated);
   }
 
@@ -262,12 +278,18 @@ export class ShuttleService {
     return baseLabel;
   }
 
-  private computeOperable(statusName: string, stateName: string): string {
-    const status = (statusName || '').trim().toLowerCase();
-    if (status === 'in-repair' || status === 'missing' || status === 'deleted') {
-      return '0';
+  private isPositiveIntString(value: any): boolean {
+    if (value === null || value === undefined) {
+      return false;
     }
-    return this.isShuttleFlyable({ state: stateName }) ? '1' : '0';
+    return /^[1-9]\d*$/.test(String(value).trim());
+  }
+
+  private sanitizeReadOnlySkillId(shuttle: Shuttle): void {
+    if (shuttle.required_skill_id !== undefined && shuttle.required_skill_id !== null
+      && !this.isPositiveIntString(shuttle.required_skill_id)) {
+      delete shuttle.required_skill_id;
+    }
   }
 
   public deleteShuttle(shuttle: Shuttle): void {
@@ -335,23 +357,53 @@ export class ShuttleService {
     }
   }
 
+  private extractApiErrorMessage(err: any): string | null {
+    if (!err || err.error === undefined || err.error === null) {
+      return null;
+    }
+    let body = err.error;
+    if (typeof body === 'string') {
+      const trimmed = body.trim();
+      if (!trimmed) {
+        return null;
+      }
+      if (trimmed.startsWith('{') || trimmed.startsWith('"')) {
+        try {
+          body = JSON.parse(trimmed);
+        } catch {
+          return trimmed;
+        }
+      } else {
+        return trimmed;
+      }
+    }
+    if (typeof body === 'string') {
+      return body.trim() || null;
+    }
+    if (body && typeof body.error === 'string' && body.error.trim()) {
+      return body.error.trim();
+    }
+    return null;
+  }
+
   private formatHttpError(err: any, action: string): string {
     if (err && err.status === 401) {
       return 'Unauthorized (401): invalid or missing Orthanc API token.';
     }
+    const apiMessage = this.extractApiErrorMessage(err);
+    if (err && err.status === 400) {
+      return apiMessage
+        ? `Bad request (400): ${apiMessage}`
+        : `Invalid request (400) while attempting to ${action}.`;
+    }
     if (err && err.status === 404) {
-      return `Not found (404) while attempting to ${action}.`;
+      return apiMessage
+        ? `Not found (404): ${apiMessage}`
+        : `Not found (404) while attempting to ${action}.`;
     }
-    return `Failed to ${action}. Please verify connectivity to Orthanc.`;
-  }
-
-  private resolveStatusCode(statusName: string, fallback?: string): string {
-    const normalized = (statusName || '').trim().toLowerCase();
-    const matched = SHUTTLE_STATUS_OPTIONS.find(o => o.name.toLowerCase() === normalized);
-    if (matched) {
-      return matched.code;
-    }
-    return fallback !== undefined && fallback !== null ? String(fallback) : '0';
+    return apiMessage
+      ? `Failed to ${action}: ${apiMessage}`
+      : `Failed to ${action}. Please verify connectivity to Orthanc.`;
   }
 
   private setShuttleList(list: any = []): void {
@@ -431,6 +483,11 @@ export class ShuttleService {
         this.setShuttleList(shuttles);
       },
       (err) => {
+        if (err && err.status === 404) {
+          this.shuttleError.next(null);
+          this.setShuttleList([]);
+          return;
+        }
         console.error('Failed to load shuttles', err);
         this.shuttleError.next(this.formatHttpError(err, 'load shuttles'));
       }

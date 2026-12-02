@@ -1,16 +1,13 @@
-export interface ShuttleStatusOption {
-  code: string;
-  name: string;
-}
+export const SHUTTLE_SERIAL_NUMBER_MAX_LENGTH = 10;
 
-export const SHUTTLE_STATUS_OPTIONS: ShuttleStatusOption[] = [
-  { code: '0', name: 'Ready' },
-  { code: '1', name: 'Prep' },
-  { code: '2', name: 'On Mission' },
-  { code: '3', name: 'Returned from Mission' },
-  { code: '4', name: 'In-Repair' },
-  { code: '5', name: 'Missing' },
-  { code: '6', name: 'Deleted' }
+// Assignable statuses for POST/PUT ('Deleted' / -999 is rejected by Orthanc; use DELETE instead).
+export const SHUTTLE_STATUS_OPTIONS: string[] = [
+  'Ready',
+  'Prep',
+  'On Mission',
+  'Returned from Mission',
+  'In-Repair',
+  'Missing'
 ];
 
 export const SHUTTLE_STATE_OPTIONS: string[] = [

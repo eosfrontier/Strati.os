@@ -3,7 +3,7 @@ import { Subscription } from 'rxjs';
 import { MissionService } from '../../../shared/services/mission.service';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { Mission } from '../../../shared/models/mission';
-import { Shuttle, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS, ShuttleStatusOption } from '../../../shared/models/shuttle';
+import { Shuttle, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
 import { AdminMenuService } from '../../admin-menu.service';
 
 @Component({
@@ -18,9 +18,7 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   shuttleSubscription: Subscription;
   shuttleList: Shuttle[] = [];
 
-  returnStatusOptions: ShuttleStatusOption[] = SHUTTLE_STATUS_OPTIONS.filter(
-    o => o.name !== 'On Mission' && o.name !== 'Deleted'
-  );
+  returnStatusOptions: string[] = SHUTTLE_STATUS_OPTIONS.filter(name => name !== 'On Mission');
   returnStateOptions: string[] = SHUTTLE_STATE_OPTIONS;
   returningMission: Mission = null;
   returningShuttle: Shuttle = null;

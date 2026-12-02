@@ -1,7 +1,12 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { ShuttleClass, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
+import {
+  ShuttleClass,
+  SHUTTLE_SERIAL_NUMBER_MAX_LENGTH,
+  SHUTTLE_STATE_OPTIONS,
+  SHUTTLE_STATUS_OPTIONS
+} from '../../../shared/models/shuttle';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { AdminMenuService } from '../../admin-menu.service';
 import { ValidatorService } from '../../../shared/services/form/validator.service';
@@ -16,7 +21,8 @@ export class ShuttlesAddComponent implements OnInit, OnDestroy {
   shuttleForm: FormGroup;
   shuttleClasses: ShuttleClass[] = [];
   stateOptions: string[] = SHUTTLE_STATE_OPTIONS;
-  statusOptions: string[] = SHUTTLE_STATUS_OPTIONS.map(o => o.name);
+  statusOptions: string[] = SHUTTLE_STATUS_OPTIONS;
+  serialNumberMaxLength = SHUTTLE_SERIAL_NUMBER_MAX_LENGTH;
   selectedClass: ShuttleClass = null;
   loadingClasses = false;
   classLoadError = '';
@@ -59,12 +65,11 @@ export class ShuttlesAddComponent implements OnInit, OnDestroy {
   generateShuttleFormGroup(): FormGroup {
     return new FormGroup({
       name: new FormControl('', [Validators.required, Validators.maxLength(64)]),
-      serial_number: new FormControl('', [Validators.required, Validators.maxLength(32)]),
+      serial_number: new FormControl('', [Validators.required, Validators.maxLength(SHUTTLE_SERIAL_NUMBER_MAX_LENGTH)]),
       class: new FormControl('', [Validators.required]),
       base: new FormControl('Bastion', [Validators.maxLength(64)]),
       state: new FormControl('Fully operational', [Validators.maxLength(64)]),
-      status_name: new FormControl('Ready', [Validators.maxLength(64)]),
-      operable: new FormControl(true)
+      status_name: new FormControl('Ready', [Validators.maxLength(64)])
     });
   }
 

@@ -15,7 +15,7 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
   shuttleError: string;
   shuttleSubscription: Subscription;
   errorSubscription: Subscription;
-  defaultStatusNames: string[] = SHUTTLE_STATUS_OPTIONS.map(o => o.name);
+  defaultStatusNames: string[] = SHUTTLE_STATUS_OPTIONS;
   defaultStateNames: string[] = SHUTTLE_STATE_OPTIONS;
 
   constructor(
@@ -54,7 +54,7 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
     }
     const isStatusReady = (shuttle.status_name || '').trim().toLowerCase() === 'ready';
     const isConditionFlyable = !shuttle.state || this.shuttleService.isShuttleFlyable(shuttle);
-    return shuttle.operable !== '0' && isStatusReady && isConditionFlyable;
+    return shuttle.operable !== '0' && shuttle.operable !== '-1' && isStatusReady && isConditionFlyable;
   }
 
   onStatusChange(shuttle: Shuttle, statusName: string): void {
@@ -88,7 +88,7 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
       return '';
     }
     const status = (shuttle.status_name || '').trim().toLowerCase();
-    if (shuttle.operable === '0' || status === 'deleted' || status === 'missing'
+    if (shuttle.operable === '0' || shuttle.operable === '-1' || status === 'deleted' || status === 'missing'
       || (shuttle.state && !this.shuttleService.isShuttleFlyable(shuttle))) {
       return 'red';
     }

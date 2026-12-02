@@ -1,7 +1,13 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { Shuttle, ShuttleClass, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
+import {
+  Shuttle,
+  ShuttleClass,
+  SHUTTLE_SERIAL_NUMBER_MAX_LENGTH,
+  SHUTTLE_STATE_OPTIONS,
+  SHUTTLE_STATUS_OPTIONS
+} from '../../../shared/models/shuttle';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { AdminMenuService } from '../../admin-menu.service';
 import { ValidatorService } from '../../../shared/services/form/validator.service';
@@ -17,7 +23,8 @@ export class ShuttlesEditComponent implements OnInit, OnDestroy {
   shuttleForm: FormGroup;
   shuttleClasses: ShuttleClass[] = [];
   stateOptions: string[] = SHUTTLE_STATE_OPTIONS;
-  statusOptions: string[] = SHUTTLE_STATUS_OPTIONS.map(o => o.name);
+  statusOptions: string[] = SHUTTLE_STATUS_OPTIONS;
+  serialNumberMaxLength = SHUTTLE_SERIAL_NUMBER_MAX_LENGTH;
   selectedClass: ShuttleClass = null;
   loadingClasses = false;
   classLoadError = '';
@@ -112,12 +119,14 @@ export class ShuttlesEditComponent implements OnInit, OnDestroy {
     return new FormGroup({
       id: new FormControl(this.currentShuttle.id),
       name: new FormControl(this.currentShuttle.name || '', [Validators.required, Validators.maxLength(64)]),
-      serial_number: new FormControl(this.currentShuttle.serial_number || '', [Validators.required, Validators.maxLength(32)]),
+      serial_number: new FormControl(
+        this.currentShuttle.serial_number || '',
+        [Validators.required, Validators.maxLength(SHUTTLE_SERIAL_NUMBER_MAX_LENGTH)]
+      ),
       class: new FormControl(this.currentShuttle.class || '', [Validators.required]),
       base: new FormControl(this.currentShuttle.base || '', [Validators.maxLength(64)]),
       state: new FormControl(this.currentShuttle.state || 'Fully operational', [Validators.maxLength(64)]),
-      status_name: new FormControl(this.currentShuttle.status_name || 'Ready', [Validators.maxLength(64)]),
-      operable: new FormControl(this.currentShuttle.operable !== '0')
+      status_name: new FormControl(this.currentShuttle.status_name || 'Ready', [Validators.maxLength(64)])
     });
   }
 

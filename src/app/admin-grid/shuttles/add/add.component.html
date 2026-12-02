@@ -16,9 +16,10 @@
   <div class="form__item">
     <label for="serial_number">Serial Number</label>
     <div class="form__input" [ngClass]="fieldCss(serial_number)">
-      <input type="text" formControlName="serial_number" id="serial_number" name="serial_number" placeholder="LS-0032" />
+      <input type="text" formControlName="serial_number" id="serial_number" name="serial_number"
+        [attr.maxlength]="serialNumberMaxLength" placeholder="LS-0032" />
     </div>
-    <app-form-error-field [displayError]="isValid(serial_number)" errorMsg='Serial number is required.'>
+    <app-form-error-field [displayError]="isValid(serial_number)" errorMsg='Serial number is required (max 10 characters).'>
     </app-form-error-field>
   </div>
 
@@ -88,12 +89,6 @@
         <option *ngFor="let statusOpt of statusOptions" [value]="statusOpt">{{ statusOpt }}</option>
       </select>
     </div>
-  </div>
-
-  <div class="form__item">
-    <label for="operable">Operable?</label>
-    <input formControlName="operable" id="operable" name="operable" type="checkbox" />
-    <div class="form__checkbox"></div>
   </div>
 
   <div>
