@@ -78,6 +78,42 @@
             }
         }
 
+        &.entry--departing-soon {
+            animation: amberPulse 2.6s ease-in-out infinite;
+            background-color: #f59f00;
+            color: #161616;
+            font-weight: bold;
+
+            .missions__rows {
+                color: #161616;
+
+                &.mission-status.status--ready {
+                    color: #161616;
+                    font-weight: bold;
+                }
+
+                .ic-day {
+                    color: #1a2d3d;
+                    font-weight: bold;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                animation: none;
+            }
+        }
+
+    }
+
+    @keyframes amberPulse {
+        0%, 100% {
+            background-color: #e69500;
+            box-shadow: $googleShade;
+        }
+        50% {
+            background-color: #ffc533;
+            box-shadow: 0 0 16px rgba(255, 197, 51, 0.55), $googleShade;
+        }
     }
 
     &__rows {

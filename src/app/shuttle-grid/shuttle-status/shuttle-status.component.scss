@@ -1,0 +1,248 @@
+@import '../../../assets/css/variables.scss';
+
+.status-ball {
+    background-color: $gray;
+    border-radius: 50%;
+    height: 1.2rem;
+    left: -0.2rem;
+    margin-right: 0.2rem;
+    position: absolute;
+    top: 1.2rem;
+    width: 1.2rem;
+}
+
+.shuttles {
+    height: auto;
+    padding: 0 0.6rem 1.5rem 0.6rem;
+    width: 100%;
+
+    &__error {
+        color: $orbitred;
+        margin: 1rem 0;
+    }
+
+    &__header {
+        align-items: center;
+        color: $soedark;
+        display: flex;
+        flex-direction: row;
+        opacity: 0.5;
+        padding: 0 1rem 0 3.3rem;
+    }
+
+    &__entry {
+        align-items: center;
+        background-color: #2e2e2e;
+        border-left: 3px solid $gray;
+        border-radius: 3px;
+        border-right: 3px solid rgba($gray, 0.25);
+        box-shadow: $googleShade;
+        color: $gray;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        margin: 0.7rem 0;
+        padding: 0.85rem 1rem;
+        transition: 0.2s;
+        width: auto;
+
+        &.green {
+            border-left-color: $orbitgreen;
+            border-right-color: rgba($orbitgreen, 0.25);
+            .status-ball {
+                background-color: $orbitgreen;
+            }
+        }
+        &.blue {
+            border-left-color: $bluebright;
+            border-right-color: rgba($bluebright, 0.25);
+            .status-ball {
+                background-color: $bluebright;
+            }
+        }
+        &.yellow {
+            border-left-color: $gubatyellow;
+            border-right-color: rgba($gubatyellow, 0.25);
+            .status-ball {
+                background-color: $gubatyellow;
+            }
+        }
+        &.orange {
+            border-left-color: $terminalorange;
+            border-right-color: rgba($terminalorange, 0.25);
+            .status-ball {
+                background-color: $terminalorange;
+            }
+        }
+        &.red {
+            border-left-color: $orbitred;
+            border-right-color: rgba($orbitred, 0.25);
+            .status-ball {
+                background-color: $orbitred;
+            }
+        }
+    }
+
+    &__col {
+        flex: 1;
+        padding: 0.6rem 1rem;
+        position: relative;
+        text-align: left;
+        width: auto;
+
+        &--name {
+            flex: 1.3;
+        }
+        &--class {
+            flex: 1.4;
+        }
+        &--cap {
+            flex: 0.5;
+            white-space: nowrap;
+        }
+        &--condition {
+            flex: 1.5;
+        }
+        &.text-right {
+            text-align: right;
+        }
+
+        .serial {
+            color: $soedark;
+            font-size: 1.2rem;
+            margin-left: 0.3rem;
+        }
+
+        &.shuttle-status {
+            &.green {
+                color: $orbitgreen;
+            }
+            &.yellow {
+                color: $gubatyellow;
+            }
+            &.blue {
+                color: $bluebright;
+            }
+            &.orange {
+                color: $terminalorange;
+            }
+            &.red {
+                color: $orbitred;
+            }
+        }
+
+        &.shuttle-condition.condition--grounded {
+            color: $orbitred;
+        }
+    }
+
+    &__null {
+        align-items: center;
+        animation: blink 3s infinite;
+        display: flex;
+        height: calc(100% - 13.5rem);
+        justify-content: center;
+        margin-top: 3.5rem;
+        text-align: center;
+    }
+}
+
+.base-group {
+    margin-top: 1.6rem;
+
+    &__header {
+        align-items: center;
+        border-bottom: 2px solid rgba($bluebright, 0.45);
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+        padding: 0.4rem 0.6rem;
+    }
+
+    &__title {
+        color: $bluebright;
+        font-size: 2rem;
+        margin: 0;
+    }
+}
+
+.status-group {
+    border-left: 3px solid rgba($soedark, 0.35);
+    margin: 0.8rem 0 1.4rem 0.4rem;
+    padding-left: 1rem;
+
+    &.green {
+        border-left-color: rgba($orbitgreen, 0.55);
+        .status-group__label {
+            color: $orbitgreen;
+        }
+    }
+    &.yellow {
+        border-left-color: rgba($gubatyellow, 0.55);
+        .status-group__label {
+            color: $gubatyellow;
+        }
+    }
+    &.blue {
+        border-left-color: rgba($bluebright, 0.55);
+        .status-group__label {
+            color: $bluebright;
+        }
+    }
+    &.orange {
+        border-left-color: rgba($terminalorange, 0.55);
+        .status-group__label {
+            color: $terminalorange;
+        }
+    }
+    &.red {
+        border-left-color: rgba($orbitred, 0.55);
+        .status-group__label {
+            color: $orbitred;
+        }
+    }
+
+    &__header {
+        align-items: center;
+        display: flex;
+        gap: 0.8rem;
+        margin-bottom: 0.5rem;
+    }
+
+    &__label {
+        font-family: $fonttitle;
+        font-size: 1.4rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+}
+
+.condition-group {
+    margin: 0.4rem 0 0.9rem 0.6rem;
+
+    &__header {
+        align-items: center;
+        color: $soelite;
+        display: flex;
+        font-size: 1.2rem;
+        gap: 0.6rem;
+        margin-bottom: 0.3rem;
+
+        &--grounded {
+            color: $orbitred;
+        }
+    }
+}
+
+.group-count {
+    background-color: rgba($soedark, 0.2);
+    border-radius: 1rem;
+    color: $gray;
+    font-size: 1.1rem;
+    padding: 0.1rem 0.7rem;
+
+    &--subtle {
+        background-color: rgba($soedark, 0.12);
+        color: $soedark;
+    }
+}

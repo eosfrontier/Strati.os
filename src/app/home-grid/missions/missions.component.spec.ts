@@ -125,14 +125,24 @@ describe('MissionsComponent', () => {
     const legacyApproved = createMission('Legacy', '18.05.240NT', 11, 0, 1);
     legacyApproved.authorised = true;
     legacyApproved.status = '';
+    const literalDeparting = createMission('Literal', '18.05.240NT', 12, 0, 1);
+    literalDeparting.status = 'Departing Soon';
 
-    missionService.missionList.next([boarding, timeChanged, legacyApproved]);
+    missionService.missionList.next([boarding, timeChanged, legacyApproved, literalDeparting]);
     fixture.detectChanges();
 
     const iccCells: HTMLElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('.missions__entry .icc-code')
     );
-    expect(iccCells.map(c => c.textContent.trim())).toEqual(['K12', '-', '-']);
+    expect(iccCells.map(c => c.textContent.trim())).toEqual(['K12', '-', '-', '-']);
+
+    const entryRows: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.missions__entry')
+    );
+    expect(entryRows[0].classList).toContain('entry--departing-soon');
+    expect(entryRows[1].classList).not.toContain('entry--departing-soon');
+    expect(entryRows[2].classList).not.toContain('entry--departing-soon');
+    expect(entryRows[3].classList).toContain('entry--departing-soon');
 
     const statusCells: HTMLElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('.missions__entry .mission-status')
@@ -140,7 +150,8 @@ describe('MissionsComponent', () => {
     expect(statusCells.map(c => c.textContent.trim())).toEqual([
       'Ready to Depart - Go to Shuttlebay',
       'Planned (time updated)',
-      'Planned'
+      'Planned',
+      'Departing Soon'
     ]);
     expect(statusCells[0].classList).toContain('status--ready');
     expect(statusCells[1].classList).toContain('status--updated');

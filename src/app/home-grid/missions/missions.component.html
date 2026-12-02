@@ -15,6 +15,7 @@
     </div>
 
     <div *ngFor="let mission of missionList" [ngClass]="mission.colorcode"
+        [class.entry--departing-soon]="isDepartingSoon(mission)"
         class="missions__entry">
         <div class="missions__rows">
             <div class="status-ball"></div>&nbsp;{{ mission.title }}

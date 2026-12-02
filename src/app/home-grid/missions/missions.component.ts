@@ -42,6 +42,11 @@ export class MissionsComponent implements OnInit, OnDestroy {
     return this.missionService.getDisplayStatus(mission);
   }
 
+  isDepartingSoon(mission: Mission): boolean {
+    const status = this.getDisplayStatus(mission).toLowerCase();
+    return status.indexOf('ready to depart') === 0 || status.indexOf('departing soon') === 0;
+  }
+
   getStatusClass(mission: Mission): string {
     const status = this.getDisplayStatus(mission).toLowerCase();
     if (status.indexOf('ready to depart') === 0) {
