@@ -6,7 +6,7 @@ import { Mission } from '../../shared/models/mission';
 import { ShuttleService } from '../../shared/services/shuttle.service';
 import { MissionService } from '../../shared/services/mission.service';
 
-export const SHUTTLE_POLL_INTERVAL_MS = 15000;
+export const SHUTTLE_POLL_INTERVAL_MS = 5000;
 
 export interface ShuttleConditionGroup {
   condition: string;

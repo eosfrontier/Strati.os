@@ -127,14 +127,16 @@ describe('MissionsComponent', () => {
     legacyApproved.status = '';
     const literalDeparting = createMission('Literal', '18.05.240NT', 12, 0, 1);
     literalDeparting.status = 'Departing Soon';
+    const briefing = createMission('Briefing', '18.05.240NT', 13, 0, 1);
+    briefing.status = 'Briefing Planned at 12:30 - Report to CIC';
 
-    missionService.missionList.next([boarding, timeChanged, legacyApproved, literalDeparting]);
+    missionService.missionList.next([boarding, timeChanged, legacyApproved, literalDeparting, briefing]);
     fixture.detectChanges();
 
     const iccCells: HTMLElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('.missions__entry .icc-code')
     );
-    expect(iccCells.map(c => c.textContent.trim())).toEqual(['K12', '-', '-', '-']);
+    expect(iccCells.map(c => c.textContent.trim())).toEqual(['K12', '-', '-', '-', '-']);
 
     const entryRows: HTMLElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('.missions__entry')
@@ -143,6 +145,7 @@ describe('MissionsComponent', () => {
     expect(entryRows[1].classList).not.toContain('entry--departing-soon');
     expect(entryRows[2].classList).not.toContain('entry--departing-soon');
     expect(entryRows[3].classList).toContain('entry--departing-soon');
+    expect(entryRows[4].classList).not.toContain('entry--departing-soon');
 
     const statusCells: HTMLElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('.missions__entry .mission-status')
@@ -151,10 +154,12 @@ describe('MissionsComponent', () => {
       'Ready to Depart - Go to Shuttlebay',
       'Planned (time updated)',
       'Planned',
-      'Departing Soon'
+      'Departing Soon',
+      'Briefing Planned at 12:30 - Report to CIC'
     ]);
     expect(statusCells[0].classList).toContain('status--ready');
     expect(statusCells[1].classList).toContain('status--updated');
+    expect(statusCells[4].classList).toContain('status--briefing');
   });
 
   it('should hide missions returned more than 1 hour ago while keeping recently returned missions visible', () => {

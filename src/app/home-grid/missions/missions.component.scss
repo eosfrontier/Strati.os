@@ -124,6 +124,9 @@
         &.mission-status {
             flex: 1.5;
 
+            &.status--briefing {
+                color: $beaconblue;
+            }
             &.status--ready {
                 color: $gubatyellow;
             }

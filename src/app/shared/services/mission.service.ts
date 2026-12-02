@@ -8,6 +8,7 @@ import { DateService } from './date.service';
 
 
 const RETURNED_HIDE_AFTER_MS = 60 * 60 * 1000;
+const PENDING_APPROVAL_STATUS = 'Being Planned/Pending Approval';
 
 @Injectable({
   providedIn: 'root'
@@ -155,6 +156,10 @@ export class MissionService {
     }
   }
 
+  public getBriefingStatus(time: string, location: string): string {
+    return `Briefing Planned at ${(time || '').trim()} - Report to ${(location || '').trim()}`;
+  }
+
   public getDisplayStatus(mission: Mission): string {
     if (!mission) {
       return '';
@@ -162,7 +167,7 @@ export class MissionService {
     if (mission.status && mission.status.trim()) {
       return mission.status.trim();
     }
-    return mission.authorised ? 'Planned' : '';
+    return mission.authorised ? 'Planned' : PENDING_APPROVAL_STATUS;
   }
 
   public isReturnedMoreThanOneHourAgo(mission: Mission, nowMs: number = Date.now()): boolean {
@@ -237,7 +242,7 @@ export class MissionService {
 
   private resolveMissionStatus(formData: any, newDepartureTime: Date, existing?: Mission): string {
     if (!formData.authorised) {
-      return '';
+      return PENDING_APPROVAL_STATUS;
     }
     if (!existing || !existing.authorised) {
       return 'Planned';

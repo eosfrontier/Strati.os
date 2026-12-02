@@ -99,6 +99,9 @@ describe('MissionsViewComponent', () => {
     expect(rows[0].querySelector('.status-col').textContent).toContain('Planned (time updated)');
     expect(rows[1].textContent).toContain('Same Day Late');
     expect(rows[1].querySelector('.icc-code-col').textContent).toContain('-');
+    const actionLabels = Array.from(rows[0].querySelectorAll('.missions__row__actions button'))
+      .map(b => b.textContent.trim());
+    expect(actionLabels).toEqual(['BRIEFING', 'DEPARTING SOON', 'DEPARTED', 'RETURNED']);
     expect(rows[1].textContent).toContain('15:00');
     expect(rows[1].querySelector('.shuttle-col').textContent).toContain('none');
     expect(rows[1].querySelector('.status-col').textContent).toContain('Planned');
@@ -268,5 +271,41 @@ describe('MissionsViewComponent', () => {
       undefined,
       { assignedToId: null, assignedToName: null }
     );
+  });
+
+  it('should prompt for briefing time and location and set Briefing Planned status', () => {
+    const mission = createMission('Briefing Mission', '18.05.240NT', 14, 0, 1, 'Walking', 'Planned');
+    spyOn(missionService, 'updateMissionStatus');
+
+    component.openBriefingDialog(mission);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.briefing-dialog')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('label[for="briefing-time"]').textContent.trim())
+      .toEqual('What time will the briefing begin?');
+    expect(fixture.nativeElement.querySelector('label[for="briefing-location"]').textContent.trim())
+      .toEqual('Where will the briefing be held?');
+    expect(component.canConfirmBriefing).toBeFalsy();
+
+    component.briefingTime = '13:30';
+    expect(component.canConfirmBriefing).toBeFalsy();
+    component.briefingLocation = 'Briefing Room A';
+    expect(component.canConfirmBriefing).toBeTruthy();
+
+    component.confirmBriefing();
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      mission,
+      'Briefing Planned at 13:30 - Report to Briefing Room A'
+    );
+    expect(component.briefingMission).toBeNull();
+
+    // Re-opening pre-populates existing briefing time and location
+    mission.status = 'Briefing Planned at 13:30 - Report to Briefing Room A';
+    expect(component.isStatusBriefing(mission)).toBeTruthy();
+    component.openBriefingDialog(mission);
+    expect(component.briefingTime).toEqual('13:30');
+    expect(component.briefingLocation).toEqual('Briefing Room A');
+    component.cancelBriefing();
+    expect(component.briefingMission).toBeNull();
   });
 });

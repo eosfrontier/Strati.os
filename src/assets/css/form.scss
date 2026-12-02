@@ -66,6 +66,12 @@ input, textarea, select {
                     width: 2rem;
                 }
             }
+
+            &--hidden-placeholder {
+                margin-bottom: 0;
+                pointer-events: none;
+                visibility: hidden;
+            }
         }
 
         .form__input {
@@ -83,6 +89,10 @@ input, textarea, select {
             .form__item--checkbox {
                 flex: 1 1 100%;
                 max-width: none;
+            }
+
+            .form__item--hidden-placeholder {
+                display: none;
             }
         }
     }

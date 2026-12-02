@@ -23,6 +23,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
   loadingPilots = false;
   shuttleSubscription: Subscription;
   shuttleChangeSubscription: Subscription;
+  authorisedChangeSubscription: Subscription;
   pilotSubscription: Subscription;
   dateSubscription: Subscription;
   playerSubscription: Subscription;
@@ -58,6 +59,10 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
     });
     this.shuttleChangeSubscription = this.shuttle.valueChanges.subscribe(travelMethod => {
       this.refreshEligiblePilots(travelMethod, true);
+    });
+    this.updateAuthorisedByValidator(Boolean(this.authorised.value));
+    this.authorisedChangeSubscription = this.authorised.valueChanges.subscribe(isAuthorised => {
+      this.updateAuthorisedByValidator(Boolean(isAuthorised));
     });
     this.playerSubscription = this.playerService.getPlayerNames().subscribe(names => {
       this.playerSuggestions = names;
@@ -109,6 +114,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
   get colorcode() { return this.missionForm.controls.colorcode; }
   get xo() { return this.missionForm.controls.xo; }
   get authorised() { return this.missionForm.controls.authorised; }
+  get authorisedby() { return this.missionForm.controls.authorisedby; }
   get shuttle() { return this.missionForm.controls.shuttle; }
   get pilot1() { return this.missionForm.controls.pilot1; }
   get pilot2() { return this.missionForm.controls.pilot2; }
@@ -133,6 +139,19 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
       xo: new FormControl('', [Validators.required]),
     });
     return formGroup;
+  }
+
+  private updateAuthorisedByValidator(isAuthorised: boolean): void {
+    if (!this.missionForm) {
+      return;
+    }
+    const control = this.authorisedby;
+    if (isAuthorised) {
+      control.setValidators([Validators.required, Validators.pattern(/\S/)]);
+    } else {
+      control.clearValidators();
+    }
+    control.updateValueAndValidity({ emitEvent: false });
   }
 
   private refreshEligiblePilots(travelMethod: string, clearOnChange: boolean): void {
@@ -206,6 +225,9 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
     }
     if (this.shuttleChangeSubscription) {
       this.shuttleChangeSubscription.unsubscribe();
+    }
+    if (this.authorisedChangeSubscription) {
+      this.authorisedChangeSubscription.unsubscribe();
     }
     if (this.pilotSubscription) {
       this.pilotSubscription.unsubscribe();

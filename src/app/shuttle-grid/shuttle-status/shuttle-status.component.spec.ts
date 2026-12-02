@@ -133,7 +133,7 @@ describe('ShuttleStatusComponent', () => {
     expect(assignedCells.map(c => c.textContent.trim())).toEqual(['-', 'Alice Pilot, Bob Implant']);
   });
 
-  it('should poll ShuttleService every 15 seconds and stop polling on destroy', fakeAsync(() => {
+  it('should poll ShuttleService every 5 seconds and stop polling on destroy', fakeAsync(() => {
     fixture.destroy();
     const refreshSpy = spyOn(shuttleService, 'refreshShuttles');
 

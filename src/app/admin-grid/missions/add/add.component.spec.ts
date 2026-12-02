@@ -154,11 +154,20 @@ describe('MissionsAddComponent', () => {
 
     const xoInput: HTMLInputElement = fixture.nativeElement.querySelector('input#xo');
     expect(xoInput.getAttribute('list')).toEqual('event-player-suggestions');
-    // Authorised by stays hidden until Authorised? is checked
+    // Authorised by stays hidden inside an invisible placeholder slot until Authorised? is checked
     expect(fixture.nativeElement.querySelector('input#authorisedby')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.form__item--hidden-placeholder')).toBeTruthy();
+    expect(component.authorisedby.valid).toBeTruthy();
 
     component.authorised.setValue(true);
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.form__item--hidden-placeholder')).toBeNull();
+    expect(component.authorisedby.valid).toBeFalsy();
+    component.authorisedby.setValue('   ');
+    expect(component.authorisedby.valid).toBeFalsy();
+    component.authorisedby.setValue('Cmdr. Alex Vance');
+    expect(component.authorisedby.valid).toBeTruthy();
+
     const authInput: HTMLInputElement = fixture.nativeElement.querySelector('input#authorisedby');
     expect(authInput).toBeTruthy();
     expect(authInput.getAttribute('list')).toEqual('event-player-suggestions');

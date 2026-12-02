@@ -113,12 +113,17 @@
       <div class="form__checkbox"></div>
     </div>
 
-    <div class="form__item" *ngIf="authorised.value">
-      <label for="authorisedby">Authorised by</label>
-      <div class="form__input">
-        <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby"
-          list="event-player-suggestions" placeholder="" />
-      </div>
+    <div class="form__item" [class.form__item--hidden-placeholder]="!authorised.value">
+      <ng-container *ngIf="authorised.value">
+        <label for="authorisedby">Authorised by</label>
+        <div class="form__input" [ngClass]="fieldCss(authorisedby)">
+          <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby"
+            list="event-player-suggestions" placeholder="" />
+        </div>
+        <app-form-error-field [displayError]="isValid(authorisedby)"
+          errorMsg='Please enter who authorised this mission.'>
+        </app-form-error-field>
+      </ng-container>
     </div>
   </div>
 

@@ -177,9 +177,17 @@ describe('MissionsEditComponent', () => {
     component.authorised.setValue(false);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('input#authorisedby')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.form__item--hidden-placeholder')).toBeTruthy();
+    component.authorisedby.setValue('');
+    expect(component.authorisedby.valid).toBeTruthy();
+
     component.authorised.setValue(true);
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.form__item--hidden-placeholder')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#authorisedby')).toBeTruthy();
+    expect(component.authorisedby.valid).toBeFalsy();
+    component.authorisedby.setValue('Cmdr');
+    expect(component.authorisedby.valid).toBeTruthy();
 
     const datalistOptions: HTMLOptionElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('datalist#event-player-suggestions option')

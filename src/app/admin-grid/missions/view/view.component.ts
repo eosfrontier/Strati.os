@@ -33,6 +33,10 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   selectedReturnStatus = 'Returned from Mission';
   selectedReturnState = 'Fully operational';
 
+  briefingMission: Mission = null;
+  briefingTime = '';
+  briefingLocation = '';
+
   constructor(
     private missionService: MissionService,
     private shuttleService: ShuttleService,
@@ -63,12 +67,47 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
       .join(', ');
   }
 
+  isStatusBriefing(mission: Mission): boolean {
+    return this.getDisplayStatus(mission).toLowerCase().indexOf('briefing planned') === 0;
+  }
+
   isStatusReadyToDepart(mission: Mission): boolean {
     return this.getDisplayStatus(mission).toLowerCase().indexOf('ready to depart') === 0;
   }
 
   isStatus(mission: Mission, expected: string): boolean {
     return this.getDisplayStatus(mission).toLowerCase() === expected.toLowerCase();
+  }
+
+  get canConfirmBriefing(): boolean {
+    return Boolean(
+      this.briefingTime && this.briefingTime.trim()
+      && this.briefingLocation && this.briefingLocation.trim()
+    );
+  }
+
+  openBriefingDialog(mission: Mission): void {
+    this.briefingMission = mission;
+    const match = /^Briefing Planned at\s+(.+?)\s+-\s+Report to\s+(.+)$/i.exec(
+      this.getDisplayStatus(mission)
+    );
+    this.briefingTime = match ? match[1].trim() : '';
+    this.briefingLocation = match ? match[2].trim() : '';
+  }
+
+  confirmBriefing(): void {
+    if (!this.briefingMission || !this.canConfirmBriefing) {
+      return;
+    }
+    const status = this.missionService.getBriefingStatus(this.briefingTime, this.briefingLocation);
+    this.missionService.updateMissionStatus(this.briefingMission, status);
+    this.cancelBriefing();
+  }
+
+  cancelBriefing(): void {
+    this.briefingMission = null;
+    this.briefingTime = '';
+    this.briefingLocation = '';
   }
 
   markDepartingSoon(mission: Mission): void {

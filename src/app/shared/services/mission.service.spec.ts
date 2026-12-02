@@ -181,7 +181,7 @@ describe('Service: MissionService', () => {
     expect(service.sortMissions([])).toEqual([]);
   });
 
-  it('should set status to Planned when saving an approved mission and empty when unapproved', () => {
+  it('should set status to Planned when approved and Being Planned/Pending Approval when unapproved', () => {
     const approved = service.convertFormDataToMission({
       priority: 1,
       icdate: '18.05.240NT',
@@ -210,7 +210,8 @@ describe('Service: MissionService', () => {
       shuttle: 'Portal',
       xo: 'Lead'
     });
-    expect(unapproved.status).toEqual('');
+    expect(unapproved.status).toEqual('Being Planned/Pending Approval');
+    expect(service.getDisplayStatus(buildMission({ authorised: false, status: '' }))).toEqual('Being Planned/Pending Approval');
   });
 
   it('should update status to Planned (time updated) when an approved mission time is modified', () => {
@@ -288,6 +289,7 @@ describe('Service: MissionService', () => {
     expect(service.getReadyToDepartStatus('Ambrotos')).toEqual('Ready to Depart - Go to Shuttlebay');
     expect(service.getReadyToDepartStatus('none')).toEqual('Ready to Depart');
     expect(service.getReadyToDepartStatus('')).toEqual('Ready to Depart');
+    expect(service.getBriefingStatus(' 14:15 ', ' CIC ')).toEqual('Briefing Planned at 14:15 - Report to CIC');
     expect(service.isShuttleTravelMethod('Walking')).toBeFalsy();
     expect(service.isShuttleTravelMethod('Portal')).toBeFalsy();
     expect(service.isShuttleTravelMethod('none')).toBeFalsy();
