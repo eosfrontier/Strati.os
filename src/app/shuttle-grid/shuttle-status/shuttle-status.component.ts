@@ -1,10 +1,12 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, interval } from 'rxjs';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { Shuttle, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../shared/models/shuttle';
 import { Mission } from '../../shared/models/mission';
 import { ShuttleService } from '../../shared/services/shuttle.service';
 import { MissionService } from '../../shared/services/mission.service';
+
+export const SHUTTLE_POLL_INTERVAL_MS = 15000;
 
 export interface ShuttleConditionGroup {
   condition: string;
@@ -39,6 +41,7 @@ export class ShuttleStatusComponent implements OnInit, OnDestroy {
   private shuttleSubscription: Subscription;
   private missionSubscription: Subscription;
   private errorSubscription: Subscription;
+  private pollSubscription: Subscription;
   private missionList: Mission[] = [];
 
   constructor(
@@ -57,6 +60,9 @@ export class ShuttleStatusComponent implements OnInit, OnDestroy {
       this.shuttleError = err;
     });
     this.shuttleService.refreshShuttles();
+    this.pollSubscription = interval(SHUTTLE_POLL_INTERVAL_MS).subscribe(() => {
+      this.shuttleService.refreshShuttles();
+    });
   }
 
   getAssignedPilotsDisplay(shuttle: Shuttle): string {
@@ -224,6 +230,9 @@ export class ShuttleStatusComponent implements OnInit, OnDestroy {
     }
     if (this.errorSubscription) {
       this.errorSubscription.unsubscribe();
+    }
+    if (this.pollSubscription) {
+      this.pollSubscription.unsubscribe();
     }
   }
 }

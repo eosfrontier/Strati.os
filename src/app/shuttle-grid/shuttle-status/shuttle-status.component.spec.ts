@@ -1,7 +1,7 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { async, ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { ShuttleStatusComponent } from './shuttle-status.component';
+import { SHUTTLE_POLL_INTERVAL_MS, ShuttleStatusComponent } from './shuttle-status.component';
 import { ShuttleService } from '../../shared/services/shuttle.service';
 import { MissionService } from '../../shared/services/mission.service';
 import { DateService } from '../../shared/services/date.service';
@@ -132,4 +132,23 @@ describe('ShuttleStatusComponent', () => {
     const assignedCells: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.shuttle-assigned'));
     expect(assignedCells.map(c => c.textContent.trim())).toEqual(['-', 'Alice Pilot, Bob Implant']);
   });
+
+  it('should poll ShuttleService every 15 seconds and stop polling on destroy', fakeAsync(() => {
+    fixture.destroy();
+    const refreshSpy = spyOn(shuttleService, 'refreshShuttles');
+
+    const polledFixture = TestBed.createComponent(ShuttleStatusComponent);
+    polledFixture.detectChanges();
+    expect(refreshSpy.calls.count()).toEqual(1);
+
+    tick(SHUTTLE_POLL_INTERVAL_MS);
+    expect(refreshSpy.calls.count()).toEqual(2);
+
+    tick(SHUTTLE_POLL_INTERVAL_MS);
+    expect(refreshSpy.calls.count()).toEqual(3);
+
+    polledFixture.destroy();
+    tick(SHUTTLE_POLL_INTERVAL_MS * 2);
+    expect(refreshSpy.calls.count()).toEqual(3);
+  }));
 });
