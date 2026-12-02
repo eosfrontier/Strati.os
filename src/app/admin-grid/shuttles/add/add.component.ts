@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { ShuttleClass } from '../../../shared/models/shuttle';
+import { ShuttleClass, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { AdminMenuService } from '../../admin-menu.service';
 import { ValidatorService } from '../../../shared/services/form/validator.service';
@@ -15,6 +15,8 @@ export class ShuttlesAddComponent implements OnInit, OnDestroy {
 
   shuttleForm: FormGroup;
   shuttleClasses: ShuttleClass[] = [];
+  stateOptions: string[] = SHUTTLE_STATE_OPTIONS;
+  statusOptions: string[] = SHUTTLE_STATUS_OPTIONS.map(o => o.name);
   selectedClass: ShuttleClass = null;
   loadingClasses = false;
   classLoadError = '';

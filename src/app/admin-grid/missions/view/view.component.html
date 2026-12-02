@@ -82,9 +82,11 @@
     </div>
 
     <div class="return-dialog__field">
-      <label for="return-shuttle-state">Condition / notes</label>
-      <input type="text" id="return-shuttle-state" name="returnShuttleState"
-        [(ngModel)]="selectedReturnState" placeholder="Fully operational" />
+      <label for="return-shuttle-state">Shuttle condition</label>
+      <select id="return-shuttle-state" name="returnShuttleState"
+        [(ngModel)]="selectedReturnState">
+        <option *ngFor="let stateOpt of returnStateOptions" [value]="stateOpt">{{ stateOpt }}</option>
+      </select>
     </div>
 
     <div class="return-dialog__buttons">

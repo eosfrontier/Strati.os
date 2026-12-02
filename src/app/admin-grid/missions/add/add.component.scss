@@ -12,4 +12,9 @@
 
 option {
     background-color: #312f2f;
+
+    &:disabled {
+        color: #777;
+        font-style: italic;
+    }
 }

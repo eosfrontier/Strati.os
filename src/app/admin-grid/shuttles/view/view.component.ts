@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
-import { Shuttle, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
+import { Shuttle, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { AdminMenuService } from '../../admin-menu.service';
 
@@ -16,6 +16,7 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
   shuttleSubscription: Subscription;
   errorSubscription: Subscription;
   defaultStatusNames: string[] = SHUTTLE_STATUS_OPTIONS.map(o => o.name);
+  defaultStateNames: string[] = SHUTTLE_STATE_OPTIONS;
 
   constructor(
     private shuttleService: ShuttleService,
@@ -33,21 +34,35 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
 
   getStatusOptions(shuttle: Shuttle): string[] {
     const current = shuttle && shuttle.status_name ? shuttle.status_name.trim() : '';
-    if (current && !this.defaultStatusNames.some(n => n.toLowerCase() === current.toLowerCase())) {
+    if (current && this.defaultStatusNames.indexOf(current) === -1) {
       return [current, ...this.defaultStatusNames];
     }
     return this.defaultStatusNames;
+  }
+
+  getStateOptions(shuttle: Shuttle): string[] {
+    const current = shuttle && shuttle.state ? shuttle.state.trim() : '';
+    if (current && this.defaultStateNames.indexOf(current) === -1) {
+      return [current, ...this.defaultStateNames];
+    }
+    return this.defaultStateNames;
   }
 
   isReady(shuttle: Shuttle): boolean {
     if (!shuttle) {
       return false;
     }
-    return shuttle.operable !== '0' && (shuttle.status_name || '').trim().toLowerCase() === 'ready';
+    const isStatusReady = (shuttle.status_name || '').trim().toLowerCase() === 'ready';
+    const isConditionFlyable = !shuttle.state || this.shuttleService.isShuttleFlyable(shuttle);
+    return shuttle.operable !== '0' && isStatusReady && isConditionFlyable;
   }
 
   onStatusChange(shuttle: Shuttle, statusName: string): void {
     this.shuttleService.updateShuttleStatus(shuttle, statusName);
+  }
+
+  onStateChange(shuttle: Shuttle, stateName: string): void {
+    this.shuttleService.updateShuttleState(shuttle, stateName);
   }
 
   markReady(shuttle: Shuttle): void {
@@ -72,12 +87,16 @@ export class ShuttlesViewComponent implements OnInit, OnDestroy {
     if (!shuttle) {
       return '';
     }
-    if (shuttle.operable === '0') {
+    const status = (shuttle.status_name || '').trim().toLowerCase();
+    if (shuttle.operable === '0' || status === 'deleted' || status === 'missing'
+      || (shuttle.state && !this.shuttleService.isShuttleFlyable(shuttle))) {
       return 'red';
     }
-    const status = (shuttle.status_name || '').trim().toLowerCase();
     if (status === 'ready') {
       return 'green';
+    }
+    if (status === 'prep') {
+      return 'yellow';
     }
     if (status === 'on mission') {
       return 'blue';

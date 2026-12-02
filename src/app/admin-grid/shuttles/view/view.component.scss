@@ -72,13 +72,15 @@
             white-space: nowrap;
         }
 
-        .status-select {
+        .status-select,
+        .state-select {
             background-color: $dark-terminal;
             border: 0;
             border-bottom: 2px solid $bluedim;
             color: $gray;
             font-size: 1.3rem;
             margin-top: 0.2rem;
+            max-width: 100%;
             outline: 0;
             padding: 0.3rem 0.6rem;
 
@@ -95,6 +97,9 @@
         }
         &.orange {
             border-color: rgba($terminalorange, 0.33);
+        }
+        &.yellow {
+            border-color: rgba($gubatyellow, 0.33);
         }
         &.blue {
             border-color: rgba($beaconblue, 0.33);

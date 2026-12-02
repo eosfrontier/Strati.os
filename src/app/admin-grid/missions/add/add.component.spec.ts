@@ -88,14 +88,42 @@ describe('MissionsAddComponent', () => {
     expect(submitted.icdate).toEqual('05.05.240NT');
   });
 
-  it('should label the field Travel method and include Walking and Portal options', () => {
+  it('should label the field Travel method, format shuttles, and disable only non-flyable conditions', () => {
+    const shuttleService = TestBed.inject(ShuttleService);
+    shuttleService.shuttleList.next([
+      {
+        id: '5', name: 'Ambrotos', serial_number: 'AS-1498', class: 'Ammasarius',
+        type: 'Personnel Carrier', capacity: '16', status_name: 'Ready', state: 'Fully operational'
+      },
+      {
+        id: '6', name: 'Louisa', serial_number: 'LS-1', class: 'Vespa',
+        type: 'Scout', capacity: '4', status_name: 'Prep', state: 'Light Damage (Can still fly)'
+      },
+      {
+        id: '7', name: 'Najat', serial_number: 'NJ-1', class: 'Runner',
+        type: 'Cargo', capacity: '8', status_name: 'On Mission', state: 'Fully operational'
+      },
+      {
+        id: '9', name: 'Pod', serial_number: 'PD-1', class: 'Pod',
+        type: '', capacity: '4', status_name: 'Ready', state: 'Fully operational'
+      },
+      {
+        id: '10', name: 'Weasel', serial_number: 'WS-1', class: 'Runner',
+        type: 'Scout', capacity: '2', status_name: 'In-Repair', state: 'Undergoing repairs'
+      }
+    ]);
     fixture.detectChanges();
     const label = fixture.nativeElement.querySelector('label[for="shuttle"]');
     expect(label.textContent.trim()).toEqual('Travel method');
-    const values = Array.from(fixture.nativeElement.querySelectorAll('select#shuttle option'))
-      .map((opt: HTMLOptionElement) => opt.value);
-    expect(values).toContain('none');
-    expect(values).toContain('Walking');
-    expect(values).toContain('Portal');
+    const options: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('select#shuttle option'));
+    expect(options.map(opt => opt.value)).toEqual(['none', 'Walking', 'Portal', 'Ambrotos', 'Louisa', 'Najat', 'Pod', 'Weasel']);
+    expect(options[3].textContent.trim()).toEqual('Ambrotos (Personnel Carrier - Capacity 16)');
+    expect(options[3].disabled).toBeFalsy();
+    expect(options[4].disabled).toBeFalsy();
+    expect(options[5].disabled).toBeFalsy();
+    expect(options[6].textContent.trim()).toEqual('Pod (Capacity 4)');
+    expect(options[6].disabled).toBeFalsy();
+    expect(options[7].textContent.trim()).toEqual('Weasel (Scout - Capacity 2) [Undergoing repairs]');
+    expect(options[7].disabled).toBeTruthy();
   });
 });

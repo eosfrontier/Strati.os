@@ -51,8 +51,12 @@
           <span class="desc">Capacity:</span><br />{{ shuttle.capacity || '-' }}
         </div>
 
-        <div class="shuttles__row__block">
-          <span class="desc">State:</span><br />{{ shuttle.state || '-' }}
+        <div class="shuttles__row__block" style="flex: 2;">
+          <span class="desc">Condition:</span><br />
+          <select class="state-select" [attr.aria-label]="'Condition for ' + shuttle.name"
+            [ngModel]="shuttle.state || ''" (ngModelChange)="onStateChange(shuttle, $event)">
+            <option *ngFor="let stateName of getStateOptions(shuttle)" [value]="stateName">{{ stateName }}</option>
+          </select>
         </div>
 
         <div class="shuttles__row__block" style="text-align: right;">

@@ -96,12 +96,14 @@ describe('ShuttlesEditComponent', () => {
     expect(fixture.nativeElement.querySelector('input#type')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#capacity')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#required_skill')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('select#state option').length).toEqual(10);
+    expect(fixture.nativeElement.querySelectorAll('select#status_name option').length).toEqual(7);
 
     // Switch to another class whose required skills are 31152 and 31162 (31152 already cached)
     component.shuttleForm.patchValue({
       class: 'Ammasarius-class multirole shuttle',
-      state: 'Under maintenance',
-      status_name: 'Ready',
+      state: 'Undergoing repairs',
+      status_name: 'In-Repair',
       operable: false
     });
 
@@ -125,9 +127,9 @@ describe('ShuttlesEditComponent', () => {
     expect(updated.class).toEqual('Ammasarius-class multirole shuttle');
     expect(updated.class_id).toEqual('2');
     expect(updated.assigned_to_name).toEqual('Sergei Konstantinova');
-    expect(updated.state).toEqual('Under maintenance');
-    expect(updated.status_name).toEqual('Ready');
-    expect(updated.status).toEqual('0');
+    expect(updated.state).toEqual('Undergoing repairs');
+    expect(updated.status_name).toEqual('In-Repair');
+    expect(updated.status).toEqual('4');
     expect(updated.operable).toEqual('0');
     expect(shuttleService.selectedShuttle.getValue()).toBeNull();
     expect(adminMenu.selectedMenuItem.getValue()).toEqual('shuttleView');

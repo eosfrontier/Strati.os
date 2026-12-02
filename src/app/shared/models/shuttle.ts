@@ -1,16 +1,34 @@
 export interface ShuttleStatusOption {
   code: string;
   name: string;
-  operable: string;
-  defaultState: string;
 }
 
 export const SHUTTLE_STATUS_OPTIONS: ShuttleStatusOption[] = [
-  { code: '0', name: 'Ready', operable: '1', defaultState: 'Fully operational' },
-  { code: '1', name: 'Maintenance', operable: '0', defaultState: 'Under maintenance' },
-  { code: '2', name: 'On Mission', operable: '1', defaultState: 'Fully operational' },
-  { code: '3', name: 'Damaged', operable: '0', defaultState: 'Damaged - needs repair' },
-  { code: '4', name: 'Grounded', operable: '0', defaultState: 'Out of service' }
+  { code: '0', name: 'Ready' },
+  { code: '1', name: 'Prep' },
+  { code: '2', name: 'On Mission' },
+  { code: '3', name: 'Returned from Mission' },
+  { code: '4', name: 'In-Repair' },
+  { code: '5', name: 'Missing' },
+  { code: '6', name: 'Deleted' }
+];
+
+export const SHUTTLE_STATE_OPTIONS: string[] = [
+  'Fully operational',
+  'Light Damage (Can still fly)',
+  'Requires post-mission checkup',
+  'Requires refueling',
+  'Moderate Damage (Quick Fix) (1 hour)',
+  'Severe Damage (Extensive Repairs) (1 day)',
+  'Critical Damage (Full Rework) (3 Days)',
+  'Undergoing modification',
+  'Undergoing repairs',
+  'Destroyed'
+];
+
+export const FLYABLE_SHUTTLE_STATES: string[] = [
+  'Fully operational',
+  'Light Damage (Can still fly)'
 ];
 
 export interface ShuttleClass {

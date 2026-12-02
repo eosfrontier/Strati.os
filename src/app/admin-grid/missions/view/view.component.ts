@@ -3,7 +3,7 @@ import { Subscription } from 'rxjs';
 import { MissionService } from '../../../shared/services/mission.service';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { Mission } from '../../../shared/models/mission';
-import { Shuttle, SHUTTLE_STATUS_OPTIONS, ShuttleStatusOption } from '../../../shared/models/shuttle';
+import { Shuttle, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS, ShuttleStatusOption } from '../../../shared/models/shuttle';
 import { AdminMenuService } from '../../admin-menu.service';
 
 @Component({
@@ -18,10 +18,13 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   shuttleSubscription: Subscription;
   shuttleList: Shuttle[] = [];
 
-  returnStatusOptions: ShuttleStatusOption[] = SHUTTLE_STATUS_OPTIONS.filter(o => o.name !== 'On Mission');
+  returnStatusOptions: ShuttleStatusOption[] = SHUTTLE_STATUS_OPTIONS.filter(
+    o => o.name !== 'On Mission' && o.name !== 'Deleted'
+  );
+  returnStateOptions: string[] = SHUTTLE_STATE_OPTIONS;
   returningMission: Mission = null;
   returningShuttle: Shuttle = null;
-  selectedReturnStatus = 'Ready';
+  selectedReturnStatus = 'Returned from Mission';
   selectedReturnState = 'Fully operational';
 
   constructor(
@@ -54,6 +57,12 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   markDepartingSoon(mission: Mission): void {
     const status = this.missionService.getReadyToDepartStatus(mission.shuttle);
     this.missionService.updateMissionStatus(mission, status);
+    if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
+      const shuttle = this.findMatchingShuttle(mission.shuttle);
+      if (shuttle) {
+        this.shuttleService.updateShuttleStatus(shuttle, 'Prep');
+      }
+    }
   }
 
   markDeparted(mission: Mission): void {
@@ -72,8 +81,11 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
       if (shuttle) {
         this.returningMission = mission;
         this.returningShuttle = shuttle;
-        this.selectedReturnStatus = 'Ready';
-        this.selectedReturnState = 'Fully operational';
+        this.selectedReturnStatus = 'Returned from Mission';
+        const matchedState = shuttle.state
+          ? this.returnStateOptions.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
+          : null;
+        this.selectedReturnState = matchedState || 'Fully operational';
         return;
       }
     }
@@ -82,10 +94,6 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
 
   onReturnStatusChange(statusName: string): void {
     this.selectedReturnStatus = statusName;
-    const option = this.returnStatusOptions.find(o => o.name === statusName);
-    if (option) {
-      this.selectedReturnState = option.defaultState;
-    }
   }
 
   confirmReturn(): void {

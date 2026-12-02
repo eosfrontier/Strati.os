@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormGroup, FormControl, Validators } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { Shuttle, ShuttleClass } from '../../../shared/models/shuttle';
+import { Shuttle, ShuttleClass, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { AdminMenuService } from '../../admin-menu.service';
 import { ValidatorService } from '../../../shared/services/form/validator.service';
@@ -16,6 +16,8 @@ export class ShuttlesEditComponent implements OnInit, OnDestroy {
   currentShuttle: Shuttle;
   shuttleForm: FormGroup;
   shuttleClasses: ShuttleClass[] = [];
+  stateOptions: string[] = SHUTTLE_STATE_OPTIONS;
+  statusOptions: string[] = SHUTTLE_STATUS_OPTIONS.map(o => o.name);
   selectedClass: ShuttleClass = null;
   loadingClasses = false;
   classLoadError = '';
@@ -69,6 +71,20 @@ export class ShuttlesEditComponent implements OnInit, OnDestroy {
     return !this.shuttleClasses.some(c => c.name === this.currentShuttle.class);
   }
 
+  get hasUnlistedCurrentState(): boolean {
+    if (!this.currentShuttle || !this.currentShuttle.state) {
+      return false;
+    }
+    return this.stateOptions.indexOf(this.currentShuttle.state) === -1;
+  }
+
+  get hasUnlistedCurrentStatus(): boolean {
+    if (!this.currentShuttle || !this.currentShuttle.status_name) {
+      return false;
+    }
+    return this.statusOptions.indexOf(this.currentShuttle.status_name) === -1;
+  }
+
   get displayType(): string {
     if (this.selectedClass) {
       return this.selectedClass.type || '-';
@@ -99,8 +115,8 @@ export class ShuttlesEditComponent implements OnInit, OnDestroy {
       serial_number: new FormControl(this.currentShuttle.serial_number || '', [Validators.required, Validators.maxLength(32)]),
       class: new FormControl(this.currentShuttle.class || '', [Validators.required]),
       base: new FormControl(this.currentShuttle.base || '', [Validators.maxLength(64)]),
-      state: new FormControl(this.currentShuttle.state || '', [Validators.maxLength(64)]),
-      status_name: new FormControl(this.currentShuttle.status_name || '', [Validators.maxLength(64)]),
+      state: new FormControl(this.currentShuttle.state || 'Fully operational', [Validators.maxLength(64)]),
+      status_name: new FormControl(this.currentShuttle.status_name || 'Ready', [Validators.maxLength(64)]),
       operable: new FormControl(this.currentShuttle.operable !== '0')
     });
   }

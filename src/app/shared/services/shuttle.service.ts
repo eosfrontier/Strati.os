@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { Shuttle, ShuttleClass, SHUTTLE_STATUS_OPTIONS } from '../models/shuttle';
+import { Shuttle, ShuttleClass, FLYABLE_SHUTTLE_STATES, SHUTTLE_STATUS_OPTIONS } from '../models/shuttle';
 import { environment } from '../../../environments/environment';
 
 
@@ -189,6 +189,21 @@ export class ShuttleService {
     );
   }
 
+  public isShuttleFlyable(shuttle: Pick<Shuttle, 'state'>): boolean {
+    if (!shuttle || !shuttle.state) {
+      return false;
+    }
+    const normalized = shuttle.state.trim().toLowerCase();
+    return FLYABLE_SHUTTLE_STATES.some(s => s.toLowerCase() === normalized);
+  }
+
+  public isShuttleSelectableForMission(shuttle: Shuttle): boolean {
+    if (!shuttle) {
+      return false;
+    }
+    return this.isShuttleFlyable(shuttle);
+  }
+
   public updateShuttleStatus(shuttle: Shuttle, statusName: string, stateOverride?: string): void {
     if (!shuttle || !shuttle.id) {
       return;
@@ -198,21 +213,24 @@ export class ShuttleService {
       o => o.name.toLowerCase() === trimmed.toLowerCase()
     );
     const nextName = option ? option.name : trimmed;
-    let nextState = shuttle.state;
-    if (stateOverride !== undefined) {
-      nextState = stateOverride.trim();
-    } else if (option) {
-      if (option.name === 'On Mission') {
-        nextState = shuttle.state || option.defaultState;
-      } else {
-        nextState = option.defaultState;
-      }
-    }
+    const nextState = stateOverride !== undefined ? stateOverride.trim() : shuttle.state;
     const updated = Object.assign(new Shuttle(), shuttle, {
       status_name: nextName,
       status: this.resolveStatusCode(nextName, shuttle.status),
-      operable: option ? option.operable : shuttle.operable,
+      operable: this.computeOperable(nextName, nextState),
       state: nextState
+    });
+    this.updateShuttle(updated);
+  }
+
+  public updateShuttleState(shuttle: Shuttle, stateName: string): void {
+    if (!shuttle || !shuttle.id) {
+      return;
+    }
+    const nextState = (stateName || '').trim();
+    const updated = Object.assign(new Shuttle(), shuttle, {
+      state: nextState,
+      operable: this.computeOperable(shuttle.status_name, nextState)
     });
     this.updateShuttle(updated);
   }
@@ -224,6 +242,32 @@ export class ShuttleService {
     }
     const list = this.shuttleList.getValue() || [];
     return list.find(s => (s.name || '').trim().toLowerCase() === normalized) || null;
+  }
+
+  public formatShuttleOptionLabel(shuttle: Shuttle): string {
+    if (!shuttle) {
+      return '';
+    }
+    const details: string[] = [];
+    if (shuttle.type && shuttle.type.trim()) {
+      details.push(shuttle.type.trim());
+    }
+    if (shuttle.capacity !== null && shuttle.capacity !== undefined && String(shuttle.capacity).trim() !== '') {
+      details.push(`Capacity ${String(shuttle.capacity).trim()}`);
+    }
+    const baseLabel = details.length > 0 ? `${shuttle.name} (${details.join(' - ')})` : shuttle.name;
+    if (shuttle.state && !this.isShuttleFlyable(shuttle)) {
+      return `${baseLabel} [${shuttle.state.trim()}]`;
+    }
+    return baseLabel;
+  }
+
+  private computeOperable(statusName: string, stateName: string): string {
+    const status = (statusName || '').trim().toLowerCase();
+    if (status === 'in-repair' || status === 'missing' || status === 'deleted') {
+      return '0';
+    }
+    return this.isShuttleFlyable({ state: stateName }) ? '1' : '0';
   }
 
   public deleteShuttle(shuttle: Shuttle): void {

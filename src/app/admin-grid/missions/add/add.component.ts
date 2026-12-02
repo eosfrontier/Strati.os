@@ -51,6 +51,14 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
     return this.validator.isFieldValid(field);
   }
 
+  formatShuttleOption(shuttle: Shuttle): string {
+    return this.shuttleService.formatShuttleOptionLabel(shuttle);
+  }
+
+  isShuttleDisabled(shuttle: Shuttle): boolean {
+    return !this.shuttleService.isShuttleSelectableForMission(shuttle);
+  }
+
   submitMission(): void {
     const mission = this.missionService.convertFormDataToMission(this.missionForm.value);
     this.missionService.createNewMission(mission);

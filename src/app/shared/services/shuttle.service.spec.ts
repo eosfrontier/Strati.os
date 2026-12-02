@@ -295,7 +295,7 @@ describe('Service: ShuttleService', () => {
     refreshReq.flush('[]');
   });
 
-  it('should update shuttle status via updateShuttleStatus for On Mission, Damaged, and Ready', () => {
+  it('should update shuttle status and condition via updateShuttleStatus and updateShuttleState', () => {
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
 
     const shuttle = new Shuttle();
@@ -303,7 +303,7 @@ describe('Service: ShuttleService', () => {
     shuttle.name = 'Louisa';
     shuttle.serial_number = 'LS-0032';
     shuttle.class = 'Vespa-class multirole shuttle';
-    shuttle.state = 'Minor scratch';
+    shuttle.state = 'Light Damage (Can still fly)';
     shuttle.status_name = 'Ready';
     shuttle.status = '0';
     shuttle.operable = '1';
@@ -311,29 +311,48 @@ describe('Service: ShuttleService', () => {
 
     expect(service.findShuttleByName(' louisa ').id).toEqual('8');
 
-    // On Mission preserves existing state note
+    // Prep preserves existing flyable condition
+    service.updateShuttleStatus(shuttle, 'Prep');
+    const reqPrep = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqPrep.request.method).toEqual('PUT');
+    expect(reqPrep.request.body.status_name).toEqual('Prep');
+    expect(reqPrep.request.body.status).toEqual('1');
+    expect(reqPrep.request.body.operable).toEqual('1');
+    expect(reqPrep.request.body.state).toEqual('Light Damage (Can still fly)');
+    reqPrep.flush({});
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    // On Mission preserves existing condition
     service.updateShuttleStatus(shuttle, 'On Mission');
     const reqMission = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
-    expect(reqMission.request.method).toEqual('PUT');
     expect(reqMission.request.body.status_name).toEqual('On Mission');
     expect(reqMission.request.body.status).toEqual('2');
     expect(reqMission.request.body.operable).toEqual('1');
-    expect(reqMission.request.body.state).toEqual('Minor scratch');
+    expect(reqMission.request.body.state).toEqual('Light Damage (Can still fly)');
     reqMission.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
 
-    // Damaged sets inoperable and custom note
-    service.updateShuttleStatus(shuttle, 'Damaged', 'Thruster leak');
-    const reqDamaged = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
-    expect(reqDamaged.request.body.status_name).toEqual('Damaged');
-    expect(reqDamaged.request.body.status).toEqual('3');
-    expect(reqDamaged.request.body.operable).toEqual('0');
-    expect(reqDamaged.request.body.state).toEqual('Thruster leak');
-    reqDamaged.flush({});
+    // In-Repair with damaged condition marks shuttle inoperable
+    service.updateShuttleStatus(shuttle, 'In-Repair', 'Severe Damage (Extensive Repairs) (1 day)');
+    const reqRepair = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqRepair.request.body.status_name).toEqual('In-Repair');
+    expect(reqRepair.request.body.status).toEqual('4');
+    expect(reqRepair.request.body.operable).toEqual('0');
+    expect(reqRepair.request.body.state).toEqual('Severe Damage (Extensive Repairs) (1 day)');
+    reqRepair.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
 
-    // Ready brings shuttle back into service
-    service.updateShuttleStatus(shuttle, 'Ready');
+    // updateShuttleState updates condition and recalculates operable
+    service.updateShuttleState(shuttle, 'Requires refueling');
+    const reqState = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
+    expect(reqState.request.body.status_name).toEqual('Ready');
+    expect(reqState.request.body.state).toEqual('Requires refueling');
+    expect(reqState.request.body.operable).toEqual('0');
+    reqState.flush({});
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    // Ready with explicit Fully operational brings shuttle back into service
+    service.updateShuttleStatus(shuttle, 'Ready', 'Fully operational');
     const reqReady = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
     expect(reqReady.request.body.status_name).toEqual('Ready');
     expect(reqReady.request.body.status).toEqual('0');
@@ -341,5 +360,49 @@ describe('Service: ShuttleService', () => {
     expect(reqReady.request.body.state).toEqual('Fully operational');
     reqReady.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+  });
+
+  it('should evaluate flyability, mission selectability, and option labels correctly', () => {
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    const readyFull: Shuttle = {
+      id: '1', name: 'Ambrotos', serial_number: 'AS-1', class: 'Ammasarius',
+      type: 'Personnel Carrier', capacity: '16', status_name: 'Ready', state: 'Fully operational'
+    };
+    const prepLight: Shuttle = {
+      id: '2', name: 'Louisa', serial_number: 'LS-1', class: 'Vespa',
+      type: 'Scout', capacity: '4', status_name: 'Prep', state: 'Light Damage (Can still fly)'
+    };
+    const onMissionFull: Shuttle = {
+      id: '3', name: 'Najat', serial_number: 'NJ-1', class: 'Runner',
+      type: 'Cargo', capacity: '8', status_name: 'On Mission', state: 'Fully Operational'
+    };
+    const repairs: Shuttle = {
+      id: '4', name: 'Weasel', serial_number: 'WS-1', class: 'Runner',
+      type: 'Scout', capacity: '2', status_name: 'In-Repair', state: 'Undergoing repairs'
+    };
+    const destroyed: Shuttle = {
+      id: '5', name: 'Icarus', serial_number: 'IC-1', class: 'Pod',
+      type: '', capacity: '4', status_name: 'Deleted', state: 'Destroyed'
+    };
+
+    expect(service.isShuttleFlyable(readyFull)).toBeTruthy();
+    expect(service.isShuttleFlyable(prepLight)).toBeTruthy();
+    expect(service.isShuttleFlyable(onMissionFull)).toBeTruthy();
+    expect(service.isShuttleFlyable(repairs)).toBeFalsy();
+    expect(service.isShuttleFlyable({ state: 'Requires refueling' })).toBeFalsy();
+    expect(service.isShuttleFlyable({ state: 'Moderate Damage (Quick Fix) (1 hour)' })).toBeFalsy();
+    expect(service.isShuttleFlyable(destroyed)).toBeFalsy();
+
+    expect(service.isShuttleSelectableForMission(readyFull)).toBeTruthy();
+    expect(service.isShuttleSelectableForMission(prepLight)).toBeTruthy();
+    expect(service.isShuttleSelectableForMission(onMissionFull)).toBeTruthy();
+    expect(service.isShuttleSelectableForMission(repairs)).toBeFalsy();
+    expect(service.isShuttleSelectableForMission(destroyed)).toBeFalsy();
+
+    expect(service.formatShuttleOptionLabel(readyFull)).toEqual('Ambrotos (Personnel Carrier - Capacity 16)');
+    expect(service.formatShuttleOptionLabel(prepLight)).toEqual('Louisa (Scout - Capacity 4)');
+    expect(service.formatShuttleOptionLabel(repairs)).toEqual('Weasel (Scout - Capacity 2) [Undergoing repairs]');
+    expect(service.formatShuttleOptionLabel(destroyed)).toEqual('Icarus (Capacity 4) [Destroyed]');
   });
 });

@@ -98,26 +98,34 @@ describe('MissionsViewComponent', () => {
     expect(rows[2].querySelector('.shuttle-col').textContent).toContain('Portal');
   });
 
-  it('should set travel-specific Ready to Depart status when clicking Departing Soon', () => {
+  it('should set Ready to Depart status and switch shuttle to Prep when clicking Departing Soon', () => {
+    const louisa = createShuttle('1', 'Louisa');
+    shuttleService.shuttleList.next([louisa]);
+    fixture.detectChanges();
+
     spyOn(missionService, 'updateMissionStatus');
+    spyOn(shuttleService, 'updateShuttleStatus');
 
     component.markDepartingSoon(createMission('Walk Mission', '18.05.240NT', 9, 0, 1, 'Walking'));
     expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
       jasmine.objectContaining({ title: 'Walk Mission' }),
       'Ready to Depart - Go to Main Entrance'
     );
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
 
     component.markDepartingSoon(createMission('Portal Mission', '18.05.240NT', 10, 0, 1, 'Portal'));
     expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
       jasmine.objectContaining({ title: 'Portal Mission' }),
       'Ready to Depart - Go to Plaza'
     );
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
 
     component.markDepartingSoon(createMission('Shuttle Mission', '18.05.240NT', 11, 0, 1, 'Louisa'));
     expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
       jasmine.objectContaining({ title: 'Shuttle Mission' }),
       'Ready to Depart - Go to Shuttlebay'
     );
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(louisa, 'Prep');
   });
 
   it('should mark mission Departed and update shuttle status to On Mission only for shuttle travel', () => {
@@ -165,15 +173,31 @@ describe('MissionsViewComponent', () => {
     fixture.detectChanges();
 
     expect(component.returningMission).toBe(shuttleMission);
+    expect(component.selectedReturnStatus).toEqual('Returned from Mission');
+    expect(component.selectedReturnState).toEqual('Fully operational');
     expect(fixture.nativeElement.querySelector('.return-dialog')).toBeTruthy();
 
-    component.onReturnStatusChange('Damaged');
-    expect(component.selectedReturnState).toEqual('Damaged - needs repair');
-    component.selectedReturnState = 'Hull breach on port wing';
+    const stateOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
+    );
+    expect(stateOptions.length).toEqual(10);
+
+    const statusOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-status option')
+    );
+    expect(statusOptions.map(o => o.value)).toEqual(['Ready', 'Prep', 'Returned from Mission', 'In-Repair', 'Missing']);
+
+    component.onReturnStatusChange('In-Repair');
+    expect(component.selectedReturnState).toEqual('Fully operational');
+    component.selectedReturnState = 'Severe Damage (Extensive Repairs) (1 day)';
     component.confirmReturn();
 
     expect(missionService.updateMissionStatus).toHaveBeenCalledWith(shuttleMission, 'Returned');
-    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(louisa, 'Damaged', 'Hull breach on port wing');
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'In-Repair',
+      'Severe Damage (Extensive Repairs) (1 day)'
+    );
     expect(component.returningMission).toBeNull();
   });
 });

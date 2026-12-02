@@ -73,30 +73,20 @@
   </div>
 
   <div class="form__item">
-    <label for="state">State</label>
+    <label for="state">Condition</label>
     <div class="form__input" [ngClass]="fieldCss(state)">
-      <input type="text" formControlName="state" id="state" name="state" list="shuttle-state-options" placeholder="Fully operational" />
-      <datalist id="shuttle-state-options">
-        <option value="Fully operational"></option>
-        <option value="Minor damage"></option>
-        <option value="Major damage"></option>
-        <option value="Under maintenance"></option>
-        <option value="Out of service"></option>
-      </datalist>
+      <select formControlName="state" id="state" name="state">
+        <option *ngFor="let stateOpt of stateOptions" [value]="stateOpt">{{ stateOpt }}</option>
+      </select>
     </div>
   </div>
 
   <div class="form__item">
     <label for="status_name">Status</label>
     <div class="form__input" [ngClass]="fieldCss(status_name)">
-      <input type="text" formControlName="status_name" id="status_name" name="status_name" list="shuttle-status-options" placeholder="Ready" />
-      <datalist id="shuttle-status-options">
-        <option value="Ready"></option>
-        <option value="On Mission"></option>
-        <option value="Maintenance"></option>
-        <option value="Damaged"></option>
-        <option value="Grounded"></option>
-      </datalist>
+      <select formControlName="status_name" id="status_name" name="status_name">
+        <option *ngFor="let statusOpt of statusOptions" [value]="statusOpt">{{ statusOpt }}</option>
+      </select>
     </div>
   </div>
 

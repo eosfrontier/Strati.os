@@ -120,8 +120,8 @@
         <option value="Walking">Walking</option>
         <option value="Portal">Portal</option>
         <ng-container *ngIf="shuttleList">
-          <option *ngFor="let shuttle of shuttleList | orderBy: 'name'" [value]="shuttle.name">{{ shuttle.name }} - {{
-            shuttle.class }}</option>
+          <option *ngFor="let shuttle of shuttleList | orderBy: 'name'" [value]="shuttle.name"
+            [disabled]="isShuttleDisabled(shuttle)">{{ formatShuttleOption(shuttle) }}</option>
         </ng-container>
 
       </select>

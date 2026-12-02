@@ -65,6 +65,14 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
     return this.validator.isFieldValid(field);
   }
 
+  formatShuttleOption(shuttle: Shuttle): string {
+    return this.shuttleService.formatShuttleOptionLabel(shuttle);
+  }
+
+  isShuttleDisabled(shuttle: Shuttle): boolean {
+    return !this.shuttleService.isShuttleSelectableForMission(shuttle);
+  }
+
   /**
   * @description getters for the validated input fields.
   */

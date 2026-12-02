@@ -76,6 +76,8 @@ describe('ShuttlesAddComponent', () => {
     expect(fixture.nativeElement.querySelector('input#type')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#capacity')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#required_skill')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('select#state option').length).toEqual(10);
+    expect(fixture.nativeElement.querySelectorAll('select#status_name option').length).toEqual(7);
 
     component.shuttleForm.patchValue({
       name: 'Ambrotos',

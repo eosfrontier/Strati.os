@@ -107,4 +107,33 @@ describe('MissionsEditComponent', () => {
     const updated = (missionService.updateMission as jasmine.Spy).calls.mostRecent().args[0];
     expect(updated.status).toEqual('Planned (time updated)');
   });
+
+  it('should display shuttle type and capacity and disable non-flyable conditions in the Travel method dropdown', () => {
+    const shuttleService = TestBed.inject(ShuttleService);
+    shuttleService.shuttleList.next([
+      {
+        id: '5', name: 'Ambrotos', serial_number: 'AS-1498', class: 'Ammasarius',
+        type: 'Personnel Carrier', capacity: '16', status_name: 'On Mission', state: 'Fully operational'
+      },
+      {
+        id: '8', name: 'Weasel', serial_number: 'WS-1', class: 'Runner',
+        type: 'Scout', capacity: '2', status_name: 'In-Repair', state: 'Destroyed'
+      }
+    ]);
+    missionService.selectMission(buildMission('18.05.240NT'));
+
+    fixture = TestBed.createComponent(MissionsEditComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const shuttleOpt: HTMLOptionElement = fixture.nativeElement.querySelector('select#shuttle option[value="Ambrotos"]');
+    expect(shuttleOpt).toBeTruthy();
+    expect(shuttleOpt.textContent.trim()).toEqual('Ambrotos (Personnel Carrier - Capacity 16)');
+    expect(shuttleOpt.disabled).toBeFalsy();
+
+    const disabledOpt: HTMLOptionElement = fixture.nativeElement.querySelector('select#shuttle option[value="Weasel"]');
+    expect(disabledOpt).toBeTruthy();
+    expect(disabledOpt.textContent.trim()).toEqual('Weasel (Scout - Capacity 2) [Destroyed]');
+    expect(disabledOpt.disabled).toBeTruthy();
+  });
 });

@@ -54,24 +54,28 @@ describe('ShuttlesViewComponent', () => {
   it('should render shuttles ordered by name with extended fields and status border class', () => {
     shuttleService.shuttleList.next([
       buildShuttle('2', 'Najat', 'On Mission'),
+      buildShuttle('4', 'Louisa', 'Prep'),
       buildShuttle('1', 'Ambrotos', 'Ready'),
-      buildShuttle('3', 'Weasel', 'Grounded', '0')
+      buildShuttle('3', 'Weasel', 'Missing', '0')
     ]);
     fixture.detectChanges();
 
     const rows: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.shuttles__row');
-    expect(rows.length).toEqual(3);
+    expect(rows.length).toEqual(4);
     expect(rows[0].textContent).toContain('Ambrotos');
     expect(rows[0].textContent).toContain('SN-1');
     expect(rows[0].textContent).toContain('Bastion');
     expect(rows[0].textContent).toContain('Ready');
     expect(rows[0].classList).toContain('green');
 
-    expect(rows[1].textContent).toContain('Najat');
-    expect(rows[1].classList).toContain('blue');
+    expect(rows[1].textContent).toContain('Louisa');
+    expect(rows[1].classList).toContain('yellow');
 
-    expect(rows[2].textContent).toContain('Weasel');
-    expect(rows[2].classList).toContain('red');
+    expect(rows[2].textContent).toContain('Najat');
+    expect(rows[2].classList).toContain('blue');
+
+    expect(rows[3].textContent).toContain('Weasel');
+    expect(rows[3].classList).toContain('red');
   });
 
   it('should navigate to shuttleAdd, select shuttle for edit, and delegate delete', () => {
@@ -96,21 +100,31 @@ describe('ShuttlesViewComponent', () => {
     expect(fixture.nativeElement.querySelector('.shuttles__error').textContent).toContain('401');
   });
 
-  it('should allow updating shuttle status inline and marking non-ready shuttles Ready', () => {
+  it('should allow updating shuttle status and condition inline and marking non-ready shuttles Ready', () => {
     const readyShuttle = buildShuttle('1', 'Ambrotos', 'Ready', '1');
-    const damagedShuttle = buildShuttle('2', 'Louisa', 'Damaged', '0');
-    shuttleService.shuttleList.next([readyShuttle, damagedShuttle]);
+    const repairShuttle = buildShuttle('2', 'Louisa', 'In-Repair', '0');
+    repairShuttle.state = 'Undergoing repairs';
+    const refuelShuttle = buildShuttle('3', 'Pod', 'Ready', '1');
+    refuelShuttle.state = 'Requires refueling';
+    shuttleService.shuttleList.next([readyShuttle, repairShuttle, refuelShuttle]);
     fixture.detectChanges();
 
     const rows: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.shuttles__row');
     expect(rows[0].querySelector('.btn--ready')).toBeNull();
     expect(rows[1].querySelector('.btn--ready')).toBeTruthy();
+    expect(rows[2].querySelector('.btn--ready')).toBeTruthy();
+    expect(rows[2].classList).toContain('red');
 
     spyOn(shuttleService, 'updateShuttleStatus');
-    component.onStatusChange(readyShuttle, 'Maintenance');
-    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(readyShuttle, 'Maintenance');
+    spyOn(shuttleService, 'updateShuttleState');
+
+    component.onStatusChange(readyShuttle, 'Prep');
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(readyShuttle, 'Prep');
+
+    component.onStateChange(readyShuttle, 'Requires post-mission checkup');
+    expect(shuttleService.updateShuttleState).toHaveBeenCalledWith(readyShuttle, 'Requires post-mission checkup');
 
     (rows[1].querySelector('.btn--ready') as HTMLButtonElement).click();
-    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(damagedShuttle, 'Ready', 'Fully operational');
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(repairShuttle, 'Ready', 'Fully operational');
   });
 });
