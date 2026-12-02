@@ -106,7 +106,9 @@ describe('ShuttlesViewComponent', () => {
     repairShuttle.state = 'Undergoing repairs';
     const refuelShuttle = buildShuttle('3', 'Pod', 'Ready', '1');
     refuelShuttle.state = 'Requires refueling';
-    shuttleService.shuttleList.next([readyShuttle, repairShuttle, refuelShuttle]);
+    const destroyedShuttle = buildShuttle('4', 'Wreck', 'Ready', '-1');
+    destroyedShuttle.state = 'Destroyed';
+    shuttleService.shuttleList.next([readyShuttle, repairShuttle, refuelShuttle, destroyedShuttle]);
     fixture.detectChanges();
 
     const rows: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.shuttles__row');
@@ -114,6 +116,8 @@ describe('ShuttlesViewComponent', () => {
     expect(rows[1].querySelector('.btn--ready')).toBeTruthy();
     expect(rows[2].querySelector('.btn--ready')).toBeTruthy();
     expect(rows[2].classList).toContain('red');
+    expect(rows[3].querySelector('.btn--ready')).toBeTruthy();
+    expect(rows[3].classList).toContain('red');
 
     spyOn(shuttleService, 'updateShuttleStatus');
     spyOn(shuttleService, 'updateShuttleState');

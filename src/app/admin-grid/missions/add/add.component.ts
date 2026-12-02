@@ -40,7 +40,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
       }
     });
     this.shuttleSubscription = this.shuttleService.getShuttleList().subscribe(shuttles => {
-      this.shuttleList = shuttles;
+      this.shuttleList = (shuttles || []).filter(s => !this.shuttleService.isShuttleDeleted(s));
     });
   }
 

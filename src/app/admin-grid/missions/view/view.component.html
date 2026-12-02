@@ -81,11 +81,11 @@
       </select>
     </div>
 
-    <div class="return-dialog__field">
+    <div class="return-dialog__field" *ngIf="shouldShowReturnCondition">
       <label for="return-shuttle-state">Shuttle condition</label>
       <select id="return-shuttle-state" name="returnShuttleState"
         [(ngModel)]="selectedReturnState">
-        <option *ngFor="let stateOpt of returnStateOptions" [value]="stateOpt">{{ stateOpt }}</option>
+        <option *ngFor="let stateOpt of availableReturnStateOptions" [value]="stateOpt">{{ stateOpt }}</option>
       </select>
     </div>
 

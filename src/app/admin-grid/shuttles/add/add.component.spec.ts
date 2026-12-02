@@ -72,22 +72,26 @@ describe('ShuttlesAddComponent', () => {
     expect(options.map(o => o.value)).toContain('AM-50 Razor interceptor');
     expect(options.map(o => o.value)).toContain('Ammasarius-class multirole shuttle');
 
-    // Type, capacity, and required_skill should NOT be editable inputs
+    // Type, capacity, required_skill, and operable should NOT be editable inputs
     expect(fixture.nativeElement.querySelector('input#type')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#capacity')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#required_skill')).toBeNull();
+    expect(fixture.nativeElement.querySelector('input#operable')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('select#state option').length).toEqual(10);
-    expect(fixture.nativeElement.querySelectorAll('select#status_name option').length).toEqual(7);
+    const statusOpts: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('select#status_name option'));
+    expect(statusOpts.length).toEqual(6);
+    expect(statusOpts.map(o => o.value)).not.toContain('Deleted');
 
     component.shuttleForm.patchValue({
       name: 'Ambrotos',
-      serial_number: 'AS-1498',
+      serial_number: 'TOO-LONG-SERIAL',
       class: 'Ammasarius-class multirole shuttle',
       base: 'Bastion',
       state: 'Fully operational',
-      status_name: 'Ready',
-      operable: true
+      status_name: 'Ready'
     });
+    expect(component.serial_number.valid).toBeFalsy();
+    component.serial_number.setValue('AS-1498');
 
     const skillReq = httpMock.expectOne(r =>
       r.url === environment.SKILL.API_URL && r.headers.get('skill_id') === '31152'

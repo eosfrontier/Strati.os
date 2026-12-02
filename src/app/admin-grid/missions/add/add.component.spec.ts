@@ -110,6 +110,14 @@ describe('MissionsAddComponent', () => {
       {
         id: '10', name: 'Weasel', serial_number: 'WS-1', class: 'Runner',
         type: 'Scout', capacity: '2', status_name: 'In-Repair', state: 'Undergoing repairs'
+      },
+      {
+        id: '11', name: 'Ghost', serial_number: 'GH-1', class: 'Runner',
+        type: 'Scout', capacity: '2', status_name: 'Deleted', state: 'Fully operational'
+      },
+      {
+        id: '12', name: 'Scrap', serial_number: 'SC-1', class: 'Runner',
+        type: 'Scout', capacity: '2', status: '-999', status_name: 'Ready', state: 'Fully operational'
       }
     ]);
     fixture.detectChanges();
@@ -117,6 +125,8 @@ describe('MissionsAddComponent', () => {
     expect(label.textContent.trim()).toEqual('Travel method');
     const options: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('select#shuttle option'));
     expect(options.map(opt => opt.value)).toEqual(['none', 'Walking', 'Portal', 'Ambrotos', 'Louisa', 'Najat', 'Pod', 'Weasel']);
+    expect(options.map(opt => opt.value)).not.toContain('Ghost');
+    expect(options.map(opt => opt.value)).not.toContain('Scrap');
     expect(options[3].textContent.trim()).toEqual('Ambrotos (Personnel Carrier - Capacity 16)');
     expect(options[3].disabled).toBeFalsy();
     expect(options[4].disabled).toBeFalsy();

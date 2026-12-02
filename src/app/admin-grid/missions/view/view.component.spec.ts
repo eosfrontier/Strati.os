@@ -185,10 +185,31 @@ describe('MissionsViewComponent', () => {
     const statusOptions: HTMLOptionElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('select#return-shuttle-status option')
     );
-    expect(statusOptions.map(o => o.value)).toEqual(['Ready', 'Prep', 'Returned from Mission', 'In-Repair', 'Missing']);
+    expect(statusOptions.map(o => o.value)).toEqual(['Ready', 'Returned from Mission', 'In-Repair', 'Missing']);
 
+    // Ready restricts condition dropdown to flyable states
+    component.onReturnStatusChange('Ready');
+    fixture.detectChanges();
+    const readyStateOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
+    );
+    expect(readyStateOptions.map(o => o.value)).toEqual(['Fully operational', 'Light Damage (Can still fly)']);
+
+    // Missing hides the condition dropdown entirely
+    component.onReturnStatusChange('Missing');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select#return-shuttle-state')).toBeNull();
+
+    // In-Repair excludes Fully operational and defaults away from it
     component.onReturnStatusChange('In-Repair');
-    expect(component.selectedReturnState).toEqual('Fully operational');
+    fixture.detectChanges();
+    const repairStateOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
+    );
+    expect(repairStateOptions.length).toEqual(9);
+    expect(repairStateOptions.map(o => o.value)).not.toContain('Fully operational');
+    expect(component.selectedReturnState).toEqual('Undergoing repairs');
+
     component.selectedReturnState = 'Severe Damage (Extensive Repairs) (1 day)';
     component.confirmReturn();
 
@@ -199,5 +220,12 @@ describe('MissionsViewComponent', () => {
       'Severe Damage (Extensive Repairs) (1 day)'
     );
     expect(component.returningMission).toBeNull();
+
+    // Confirming return as Missing omits condition override
+    const missingMission = createMission('Lost Shuttle Mission', '18.05.240NT', 12, 0, 1, 'Louisa');
+    component.markReturned(missingMission);
+    component.onReturnStatusChange('Missing');
+    component.confirmReturn();
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(louisa, 'Missing');
   });
 });

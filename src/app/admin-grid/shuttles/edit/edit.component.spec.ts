@@ -96,15 +96,22 @@ describe('ShuttlesEditComponent', () => {
     expect(fixture.nativeElement.querySelector('input#type')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#capacity')).toBeNull();
     expect(fixture.nativeElement.querySelector('input#required_skill')).toBeNull();
+    expect(fixture.nativeElement.querySelector('input#operable')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('select#state option').length).toEqual(10);
-    expect(fixture.nativeElement.querySelectorAll('select#status_name option').length).toEqual(7);
+    const statusOpts: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('select#status_name option'));
+    expect(statusOpts.length).toEqual(6);
+    expect(statusOpts.map(o => o.value)).not.toContain('Deleted');
+
+    // Serial number > 10 chars fails validation
+    component.serial_number.setValue('12345678901');
+    expect(component.shuttleForm.valid).toBeFalsy();
+    component.serial_number.setValue('FH-001');
 
     // Switch to another class whose required skills are 31152 and 31162 (31152 already cached)
     component.shuttleForm.patchValue({
       class: 'Ammasarius-class multirole shuttle',
       state: 'Undergoing repairs',
-      status_name: 'In-Repair',
-      operable: false
+      status_name: 'In-Repair'
     });
 
     const extraSkillReq = httpMock.expectOne(r =>
@@ -129,8 +136,9 @@ describe('ShuttlesEditComponent', () => {
     expect(updated.assigned_to_name).toEqual('Sergei Konstantinova');
     expect(updated.state).toEqual('Undergoing repairs');
     expect(updated.status_name).toEqual('In-Repair');
-    expect(updated.status).toEqual('4');
-    expect(updated.operable).toEqual('0');
+    expect(updated.status).toBeUndefined();
+    expect(updated.operable).toBeUndefined();
+    expect(updated.required_skill_id).toBeUndefined();
     expect(shuttleService.selectedShuttle.getValue()).toBeNull();
     expect(adminMenu.selectedMenuItem.getValue()).toEqual('shuttleView');
   });

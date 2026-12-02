@@ -191,8 +191,8 @@ describe('Service: ShuttleService', () => {
     expect(created.armor).toEqual('Resists small arms');
     expect(created.required_skill).toEqual('Vliegbrevet');
     expect(created.required_skill_id).toEqual('31152');
-    expect(created.status).toEqual('0');
-    expect(created.operable).toEqual('1');
+    expect(created.status).toBeUndefined();
+    expect(created.operable).toBeUndefined();
 
     service.createNewShuttle(created);
     const postReq = httpMock.expectOne(environment.SHUTTLE.API_URL);
@@ -245,8 +245,9 @@ describe('Service: ShuttleService', () => {
     expect(updated.capacity).toEqual('16');
     expect(updated.assigned_to_name).toEqual('Sergei Konstantinova');
     expect(updated.assigned_to_id).toEqual('99');
-    expect(updated.status).toEqual('2');
-    expect(updated.operable).toEqual('0');
+    expect(updated.status_name).toEqual('On Mission');
+    expect(updated.status).toBeUndefined();
+    expect(updated.operable).toBeUndefined();
 
     service.updateShuttle(updated);
     const putReq = httpMock.expectOne(`${environment.SHUTTLE.API_URL}4`);
@@ -311,55 +312,72 @@ describe('Service: ShuttleService', () => {
 
     expect(service.findShuttleByName(' louisa ').id).toEqual('8');
 
-    // Prep preserves existing flyable condition
+    // Prep omits numeric status and preserves existing flyable condition & operable unchanged
     service.updateShuttleStatus(shuttle, 'Prep');
     const reqPrep = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
     expect(reqPrep.request.method).toEqual('PUT');
     expect(reqPrep.request.body.status_name).toEqual('Prep');
-    expect(reqPrep.request.body.status).toEqual('1');
+    expect(reqPrep.request.body.status).toBeUndefined();
     expect(reqPrep.request.body.operable).toEqual('1');
     expect(reqPrep.request.body.state).toEqual('Light Damage (Can still fly)');
     reqPrep.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
 
-    // On Mission preserves existing condition
+    // On Mission omits numeric status and preserves existing condition & operable unchanged
     service.updateShuttleStatus(shuttle, 'On Mission');
     const reqMission = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
     expect(reqMission.request.body.status_name).toEqual('On Mission');
-    expect(reqMission.request.body.status).toEqual('2');
+    expect(reqMission.request.body.status).toBeUndefined();
     expect(reqMission.request.body.operable).toEqual('1');
     expect(reqMission.request.body.state).toEqual('Light Damage (Can still fly)');
     reqMission.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
 
-    // In-Repair with damaged condition marks shuttle inoperable
+    // In-Repair with damaged condition omits both status and operable so Orthanc derives them
     service.updateShuttleStatus(shuttle, 'In-Repair', 'Severe Damage (Extensive Repairs) (1 day)');
     const reqRepair = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
     expect(reqRepair.request.body.status_name).toEqual('In-Repair');
-    expect(reqRepair.request.body.status).toEqual('4');
-    expect(reqRepair.request.body.operable).toEqual('0');
+    expect(reqRepair.request.body.status).toBeUndefined();
+    expect(reqRepair.request.body.operable).toBeUndefined();
     expect(reqRepair.request.body.state).toEqual('Severe Damage (Extensive Repairs) (1 day)');
     reqRepair.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
 
-    // updateShuttleState updates condition and recalculates operable
-    service.updateShuttleState(shuttle, 'Requires refueling');
+    // updateShuttleState updates condition and omits operable (so Destroyed resolves to -1 server-side)
+    service.updateShuttleState(shuttle, 'Destroyed');
     const reqState = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
     expect(reqState.request.body.status_name).toEqual('Ready');
-    expect(reqState.request.body.state).toEqual('Requires refueling');
-    expect(reqState.request.body.operable).toEqual('0');
+    expect(reqState.request.body.state).toEqual('Destroyed');
+    expect(reqState.request.body.operable).toBeUndefined();
     reqState.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
 
-    // Ready with explicit Fully operational brings shuttle back into service
+    // Ready with explicit Fully operational omits numeric status and operable
     service.updateShuttleStatus(shuttle, 'Ready', 'Fully operational');
     const reqReady = httpMock.expectOne(`${environment.SHUTTLE.API_URL}8`);
     expect(reqReady.request.body.status_name).toEqual('Ready');
-    expect(reqReady.request.body.status).toEqual('0');
-    expect(reqReady.request.body.operable).toEqual('1');
+    expect(reqReady.request.body.status).toBeUndefined();
+    expect(reqReady.request.body.operable).toBeUndefined();
     expect(reqReady.request.body.state).toEqual('Fully operational');
     reqReady.flush({});
     httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+  });
+
+  it('should treat 404 on getAll as an empty list and surface 400 API error messages', () => {
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('"None found."', { status: 404, statusText: 'Not Found' });
+    expect(service.shuttleList.getValue()).toEqual([]);
+    expect(service.shuttleError.getValue()).toBeNull();
+
+    const invalid = new Shuttle();
+    invalid.name = 'TooLong';
+    invalid.serial_number = '12345678901';
+    invalid.class = 'Scout';
+    service.createNewShuttle(invalid);
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush(
+      { error: 'Field \'serial_number\' cannot exceed 10 characters.' },
+      { status: 400, statusText: 'Bad Request' }
+    );
+    expect(service.shuttleError.getValue()).toContain('cannot exceed 10 characters');
   });
 
   it('should evaluate flyability, mission selectability, and option labels correctly', () => {
@@ -385,6 +403,10 @@ describe('Service: ShuttleService', () => {
       id: '5', name: 'Icarus', serial_number: 'IC-1', class: 'Pod',
       type: '', capacity: '4', status_name: 'Deleted', state: 'Destroyed'
     };
+
+    expect(service.isShuttleDeleted(readyFull)).toBeFalsy();
+    expect(service.isShuttleDeleted(destroyed)).toBeTruthy();
+    expect(service.isShuttleDeleted({ status: '-999', status_name: 'Unknown' })).toBeTruthy();
 
     expect(service.isShuttleFlyable(readyFull)).toBeTruthy();
     expect(service.isShuttleFlyable(prepLight)).toBeTruthy();

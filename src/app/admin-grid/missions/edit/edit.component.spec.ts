@@ -118,6 +118,14 @@ describe('MissionsEditComponent', () => {
       {
         id: '8', name: 'Weasel', serial_number: 'WS-1', class: 'Runner',
         type: 'Scout', capacity: '2', status_name: 'In-Repair', state: 'Destroyed'
+      },
+      {
+        id: '9', name: 'Ghost', serial_number: 'GH-1', class: 'Runner',
+        type: 'Scout', capacity: '2', status_name: 'Deleted', state: 'Fully operational'
+      },
+      {
+        id: '10', name: 'Scrap', serial_number: 'SC-1', class: 'Runner',
+        type: 'Scout', capacity: '2', status: '-999', status_name: 'Ready', state: 'Fully operational'
       }
     ]);
     missionService.selectMission(buildMission('18.05.240NT'));
@@ -135,5 +143,8 @@ describe('MissionsEditComponent', () => {
     expect(disabledOpt).toBeTruthy();
     expect(disabledOpt.textContent.trim()).toEqual('Weasel (Scout - Capacity 2) [Destroyed]');
     expect(disabledOpt.disabled).toBeTruthy();
+
+    expect(fixture.nativeElement.querySelector('select#shuttle option[value="Ghost"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('select#shuttle option[value="Scrap"]')).toBeNull();
   });
 });

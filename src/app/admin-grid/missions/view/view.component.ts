@@ -3,7 +3,12 @@ import { Subscription } from 'rxjs';
 import { MissionService } from '../../../shared/services/mission.service';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { Mission } from '../../../shared/models/mission';
-import { Shuttle, SHUTTLE_STATE_OPTIONS, SHUTTLE_STATUS_OPTIONS } from '../../../shared/models/shuttle';
+import {
+  Shuttle,
+  FLYABLE_SHUTTLE_STATES,
+  SHUTTLE_STATE_OPTIONS,
+  SHUTTLE_STATUS_OPTIONS
+} from '../../../shared/models/shuttle';
 import { AdminMenuService } from '../../admin-menu.service';
 
 @Component({
@@ -18,8 +23,9 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   shuttleSubscription: Subscription;
   shuttleList: Shuttle[] = [];
 
-  returnStatusOptions: string[] = SHUTTLE_STATUS_OPTIONS.filter(name => name !== 'On Mission');
-  returnStateOptions: string[] = SHUTTLE_STATE_OPTIONS;
+  returnStatusOptions: string[] = SHUTTLE_STATUS_OPTIONS.filter(
+    name => name !== 'On Mission' && name !== 'Prep'
+  );
   returningMission: Mission = null;
   returningShuttle: Shuttle = null;
   selectedReturnStatus = 'Returned from Mission';
@@ -73,6 +79,24 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     }
   }
 
+  get shouldShowReturnCondition(): boolean {
+    return (this.selectedReturnStatus || '').trim().toLowerCase() !== 'missing';
+  }
+
+  get availableReturnStateOptions(): string[] {
+    const status = (this.selectedReturnStatus || '').trim().toLowerCase();
+    if (status === 'missing') {
+      return [];
+    }
+    if (status === 'ready') {
+      return FLYABLE_SHUTTLE_STATES;
+    }
+    if (status === 'in-repair') {
+      return SHUTTLE_STATE_OPTIONS.filter(s => s !== 'Fully operational');
+    }
+    return SHUTTLE_STATE_OPTIONS;
+  }
+
   markReturned(mission: Mission): void {
     if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
       const shuttle = this.findMatchingShuttle(mission.shuttle);
@@ -81,7 +105,7 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
         this.returningShuttle = shuttle;
         this.selectedReturnStatus = 'Returned from Mission';
         const matchedState = shuttle.state
-          ? this.returnStateOptions.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
+          ? SHUTTLE_STATE_OPTIONS.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
           : null;
         this.selectedReturnState = matchedState || 'Fully operational';
         return;
@@ -92,6 +116,14 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
 
   onReturnStatusChange(statusName: string): void {
     this.selectedReturnStatus = statusName;
+    if (!this.shouldShowReturnCondition) {
+      return;
+    }
+    const allowed = this.availableReturnStateOptions;
+    if (allowed.indexOf(this.selectedReturnState) === -1) {
+      const status = (statusName || '').trim().toLowerCase();
+      this.selectedReturnState = status === 'in-repair' ? 'Undergoing repairs' : allowed[0];
+    }
   }
 
   confirmReturn(): void {
@@ -100,11 +132,18 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     }
     this.missionService.updateMissionStatus(this.returningMission, 'Returned');
     if (this.returningShuttle) {
-      this.shuttleService.updateShuttleStatus(
-        this.returningShuttle,
-        this.selectedReturnStatus,
-        this.selectedReturnState
-      );
+      if (this.shouldShowReturnCondition) {
+        this.shuttleService.updateShuttleStatus(
+          this.returningShuttle,
+          this.selectedReturnStatus,
+          this.selectedReturnState
+        );
+      } else {
+        this.shuttleService.updateShuttleStatus(
+          this.returningShuttle,
+          this.selectedReturnStatus
+        );
+      }
     }
     this.cancelReturn();
   }

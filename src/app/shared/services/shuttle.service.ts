@@ -199,6 +199,15 @@ export class ShuttleService {
     );
   }
 
+  public isShuttleDeleted(shuttle: Pick<Shuttle, 'status' | 'status_name'>): boolean {
+    if (!shuttle) {
+      return false;
+    }
+    const statusName = (shuttle.status_name || '').trim().toLowerCase();
+    const statusCode = shuttle.status !== undefined && shuttle.status !== null ? String(shuttle.status).trim() : '';
+    return statusName === 'deleted' || statusCode === '-999';
+  }
+
   public isShuttleFlyable(shuttle: Pick<Shuttle, 'state'>): boolean {
     if (!shuttle || !shuttle.state) {
       return false;

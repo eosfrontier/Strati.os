@@ -43,7 +43,7 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
       this.currentMission = mission;
     });
     this.shuttleSubscription = this.shuttleService.getShuttleList().subscribe(shuttles => {
-      this.shuttleList = shuttles;
+      this.shuttleList = (shuttles || []).filter(s => !this.shuttleService.isShuttleDeleted(s));
     });
     if (this.currentMission) {
       this.missionForm = this.generateMissionForm();
