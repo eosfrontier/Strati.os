@@ -19,6 +19,7 @@ function buildMission(overrides: Partial<Mission>): Mission {
   mission.xo = overrides.xo || 'Commander';
   mission.icdate = overrides.icdate;
   mission.shuttle = overrides.shuttle || 'none';
+  mission.status = overrides.status;
   mission.departureTime = overrides.departureTime;
   mission.delayed = false;
   mission.editcounter = 0;
