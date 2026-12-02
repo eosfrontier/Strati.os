@@ -6,6 +6,7 @@ import { MissionService } from '../../../shared/services/mission.service';
 import { IcDate } from '../../../shared/models/icdate';
 import { AdminMenuService } from '../../admin-menu.service';
 import { DateService } from '../../../shared/services/date.service';
+import { PlayerService } from '../../../shared/services/player.service';
 import { ValidatorService } from '../../../shared/services/form/validator.service';
 import { faExclamationTriangle, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { ShuttleService } from 'src/app/shared/services/shuttle.service';
@@ -20,8 +21,10 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
   missionSubscription: Subscription;
   shuttleSubscription: Subscription;
   dateSubscription: Subscription;
+  playerSubscription: Subscription;
   currentMission: Mission;
   shuttleList: Shuttle[];
+  playerSuggestions: string[] = [];
   missionForm: FormGroup;
 
   faTimes = faTimes;
@@ -32,6 +35,7 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
     private shuttleService: ShuttleService,
     private fb: FormBuilder,
     private dateService: DateService,
+    private playerService: PlayerService,
     private adminRouter: AdminMenuService,
     private validator: ValidatorService
   ) { }
@@ -44,6 +48,9 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
     });
     this.shuttleSubscription = this.shuttleService.getShuttleList().subscribe(shuttles => {
       this.shuttleList = (shuttles || []).filter(s => !this.shuttleService.isShuttleDeleted(s));
+    });
+    this.playerSubscription = this.playerService.getPlayerNames().subscribe(names => {
+      this.playerSuggestions = names;
     });
     if (this.currentMission) {
       this.missionForm = this.generateMissionForm();
@@ -138,6 +145,9 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
     }
     if (this.dateSubscription) {
       this.dateSubscription.unsubscribe();
+    }
+    if (this.playerSubscription) {
+      this.playerSubscription.unsubscribe();
     }
   }
 }

@@ -147,4 +147,35 @@ describe('MissionsEditComponent', () => {
     expect(fixture.nativeElement.querySelector('select#shuttle option[value="Ghost"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('select#shuttle option[value="Scrap"]')).toBeNull();
   });
+
+  it('should populate datalist suggestions for Mission Leader and Authorised by while allowing custom text', () => {
+    missionService.selectMission(buildMission('18.05.240NT'));
+    fixture = TestBed.createComponent(MissionsEditComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const playersReq = httpMock.expectOne(environment.EVENT_PLAYERS.API_URL);
+    playersReq.flush([
+      { characterID: '10', character_name: 'Lt. Mira Solis', sheet_status: 'active' },
+      { characterID: '11', character_name: 'Cmdr. Alex Vance', sheet_status: 'active' }
+    ]);
+    fixture.detectChanges();
+
+    const xoInput: HTMLInputElement = fixture.nativeElement.querySelector('input#xo');
+    const authInput: HTMLInputElement = fixture.nativeElement.querySelector('input#authorisedby');
+    expect(xoInput.getAttribute('list')).toEqual('event-player-suggestions');
+    expect(authInput.getAttribute('list')).toEqual('event-player-suggestions');
+
+    const datalistOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('datalist#event-player-suggestions option')
+    );
+    expect(datalistOptions.map(o => o.value)).toEqual(['Cmdr. Alex Vance', 'Lt. Mira Solis']);
+
+    component.missionForm.patchValue({
+      xo: 'Unlisted Commander',
+      authorisedby: 'Visiting Admiral'
+    });
+    expect(component.xo.value).toEqual('Unlisted Commander');
+    expect(component.missionForm.controls.authorisedby.value).toEqual('Visiting Admiral');
+  });
 });

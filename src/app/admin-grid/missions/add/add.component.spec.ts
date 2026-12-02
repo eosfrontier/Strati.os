@@ -136,4 +136,32 @@ describe('MissionsAddComponent', () => {
     expect(options[7].textContent.trim()).toEqual('Weasel (Scout - Capacity 2) [Undergoing repairs]');
     expect(options[7].disabled).toBeTruthy();
   });
+
+  it('should populate datalist suggestions for Mission Leader and Authorised by while keeping free-text entry', () => {
+    fixture.detectChanges();
+    const playersReq = httpMock.expectOne(environment.EVENT_PLAYERS.API_URL);
+    playersReq.flush([
+      { characterID: '2', character_name: 'Sergei Konstantinova', sheet_status: 'active' },
+      { characterID: '1', character_name: 'Cmdr. Alex Vance', sheet_status: 'active' }
+    ]);
+    fixture.detectChanges();
+
+    const xoInput: HTMLInputElement = fixture.nativeElement.querySelector('input#xo');
+    const authInput: HTMLInputElement = fixture.nativeElement.querySelector('input#authorisedby');
+    expect(xoInput.getAttribute('list')).toEqual('event-player-suggestions');
+    expect(authInput.getAttribute('list')).toEqual('event-player-suggestions');
+
+    const datalistOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('datalist#event-player-suggestions option')
+    );
+    expect(datalistOptions.map(o => o.value)).toEqual(['Cmdr. Alex Vance', 'Sergei Konstantinova']);
+
+    // Free-text values not in the suggestion list remain valid
+    component.missionForm.patchValue({
+      xo: 'Custom External Leader',
+      authorisedby: 'Ad-hoc Officer'
+    });
+    expect(component.xo.value).toEqual('Custom External Leader');
+    expect(component.missionForm.controls.authorisedby.value).toEqual('Ad-hoc Officer');
+  });
 });

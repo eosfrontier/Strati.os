@@ -30,5 +30,9 @@ export const environment = {
   SKILL: {
     API_URL: `${API_ORTHANC}v2/skills/`,
     TOKEN: environmentSecret.SHUTTLE_TOKEN
+  },
+  EVENT_PLAYERS: {
+    API_URL: `${API_ORTHANC}v2/event/current/players/`,
+    TOKEN: environmentSecret.SHUTTLE_TOKEN
   }
 };

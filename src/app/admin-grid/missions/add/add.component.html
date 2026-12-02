@@ -87,7 +87,7 @@
   <div class="form__item">
     <label for="xo">Mission Leader (CO)</label>
     <div class="form__input" [ngClass]="fieldCss(xo)">
-      <input type="text" formControlName="xo" id="xo" name="xo" placeholder="" />
+      <input type="text" formControlName="xo" id="xo" name="xo" list="event-player-suggestions" placeholder="" />
     </div>
 
     <app-form-error-field [displayError]="isValid(xo)"
@@ -106,9 +106,14 @@
   <div class="form__item">
     <label for="authorisedby">Authorised by</label>
     <div class="form__input">
-      <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby" placeholder="" />
+      <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby"
+        list="event-player-suggestions" placeholder="" />
     </div>
   </div>
+
+  <datalist id="event-player-suggestions">
+    <option *ngFor="let playerName of playerSuggestions" [value]="playerName"></option>
+  </datalist>
 
 
   <div class="form__item">

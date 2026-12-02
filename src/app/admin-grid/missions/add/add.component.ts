@@ -3,6 +3,7 @@ import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms'
 import { MissionService } from '../../../shared/services/mission.service';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { DateService } from '../../../shared/services/date.service';
+import { PlayerService } from '../../../shared/services/player.service';
 import { AdminMenuService } from '../../admin-menu.service';
 import { ValidatorService } from '../../../shared/services/form/validator.service';
 import { Shuttle } from 'src/app/shared/models/shuttle';
@@ -15,13 +16,16 @@ import { Subscription } from 'rxjs';
 })
 export class MissionsAddComponent implements OnInit, OnDestroy {
   shuttleList: Shuttle[];
+  playerSuggestions: string[] = [];
   shuttleSubscription: Subscription;
   dateSubscription: Subscription;
+  playerSubscription: Subscription;
 
   constructor(
     private missionService: MissionService,
     private shuttleService: ShuttleService,
     private dateService: DateService,
+    private playerService: PlayerService,
     private fb: FormBuilder,
     private adminRouter: AdminMenuService,
     private validator: ValidatorService
@@ -41,6 +45,9 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
     });
     this.shuttleSubscription = this.shuttleService.getShuttleList().subscribe(shuttles => {
       this.shuttleList = (shuttles || []).filter(s => !this.shuttleService.isShuttleDeleted(s));
+    });
+    this.playerSubscription = this.playerService.getPlayerNames().subscribe(names => {
+      this.playerSuggestions = names;
     });
   }
 
@@ -102,6 +109,9 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
     }
     if (this.shuttleSubscription) {
       this.shuttleSubscription.unsubscribe();
+    }
+    if (this.playerSubscription) {
+      this.playerSubscription.unsubscribe();
     }
   }
 }
