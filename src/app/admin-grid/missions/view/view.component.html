@@ -1,6 +1,6 @@
 <div *ngIf="missionList && missionList.length > 0" class="missions">
 
-  <div class="missions__row" *ngFor="let mission of missionList | orderBy: 'priority' : reverse"
+  <div class="missions__row" *ngFor="let mission of missionList"
     [ngClass]="mission.colorcode">
 
     <div class="missions__row__bar">
@@ -9,9 +9,21 @@
         <span class="desc">Title:</span><br />{{ mission.title }}
       </div>
 
+      <div class="missions__row__block icc-code-col">
+        <span class="desc">ICC Mission Code:</span><br />{{ mission.iccMissionCode || '-' }}
+      </div>
+
       <div class="missions__row__block">
         <span class="desc">Departing:</span>
-        <br />{{ mission.departureTime | date:'HH:mm' }}
+        <br /><ng-container *ngIf="mission.icdate">{{ mission.icdate }}&nbsp;</ng-container>{{ mission.departureTime | date:'HH:mm' }}
+      </div>
+
+      <div class="missions__row__block shuttle-col">
+        <span class="desc">Travel method:</span>
+        <br />{{ mission.shuttle || 'none' }}
+        <ng-container *ngIf="getPilotsDisplay(mission) as pilots">
+          <br /><span class="desc">Pilots:</span> {{ pilots }}
+        </ng-container>
       </div>
 
       <div class="missions__row__block" style="text-align: right;">
@@ -22,7 +34,7 @@
 
     <div class="missions__row__bar">
 
-      <div class="missions__row__block" style="flex: 2;">
+      <div class="missions__row__block" style="flex: 3;">
         <span class="desc">Goal:</span><br />{{ mission.goal }}
       </div>
 
@@ -30,10 +42,33 @@
         <span class="desc">Type:</span><br />{{ mission.type }}
       </div>
 
+      <div class="missions__row__block status-col">
+        <span class="desc">Status:</span><br />{{ getDisplayStatus(mission) || '-' }}
+      </div>
+
       <div class="missions__row__block" style="text-align: right;">
         <button (click)="deleteMission(mission);" class="btn btn--orange">DELETE</button>
       </div>
 
+    </div>
+
+    <div class="missions__row__actions">
+      <button (click)="openBriefingDialog(mission)" class="btn btn--status"
+        [ngClass]="{ 'is-active': isStatusBriefing(mission) }">
+        BRIEFING
+      </button>
+      <button (click)="markDepartingSoon(mission)" class="btn btn--status btn--yellow"
+        [ngClass]="{ 'is-active': isStatusReadyToDepart(mission) }">
+        DEPARTING SOON
+      </button>
+      <button (click)="markDeparted(mission)" class="btn btn--status"
+        [ngClass]="{ 'is-active': isStatus(mission, 'Departed') }">
+        DEPARTED
+      </button>
+      <button (click)="markReturned(mission)" class="btn btn--status btn--green"
+        [ngClass]="{ 'is-active': isStatus(mission, 'Returned') }">
+        RETURNED
+      </button>
     </div>
 
   </div>
@@ -43,3 +78,53 @@
 <h2 *ngIf="!missionList || missionList.length === 0" class="missions__null">
   No active missions.
 </h2>
+
+<div class="return-dialog-overlay" *ngIf="returningMission && returningShuttle">
+  <div class="return-dialog">
+    <h3>Mission Returned: {{ returningMission.title }}</h3>
+    <p>Select post-mission status for shuttle <strong>{{ returningShuttle.name }}</strong>:</p>
+
+    <div class="return-dialog__field">
+      <label for="return-shuttle-status">Shuttle status</label>
+      <select id="return-shuttle-status" name="returnShuttleStatus"
+        [ngModel]="selectedReturnStatus" (ngModelChange)="onReturnStatusChange($event)">
+        <option *ngFor="let opt of returnStatusOptions" [value]="opt">{{ opt }}</option>
+      </select>
+    </div>
+
+    <div class="return-dialog__field" *ngIf="shouldShowReturnCondition">
+      <label for="return-shuttle-state">Shuttle condition</label>
+      <select id="return-shuttle-state" name="returnShuttleState"
+        [(ngModel)]="selectedReturnState">
+        <option *ngFor="let stateOpt of availableReturnStateOptions" [value]="stateOpt">{{ stateOpt }}</option>
+      </select>
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmReturn()" class="btn btn--green">CONFIRM RETURN</button>
+      <button (click)="cancelReturn()" class="btn btn--orange">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="return-dialog-overlay" *ngIf="briefingMission">
+  <div class="return-dialog briefing-dialog">
+    <h3>Briefing: {{ briefingMission.title }}</h3>
+
+    <div class="return-dialog__field">
+      <label for="briefing-time">What time will the briefing begin?</label>
+      <input type="time" id="briefing-time" name="briefingTime" [(ngModel)]="briefingTime" />
+    </div>
+
+    <div class="return-dialog__field">
+      <label for="briefing-location">Where will the briefing be held?</label>
+      <input type="text" id="briefing-location" name="briefingLocation"
+        [(ngModel)]="briefingLocation" placeholder="e.g. Briefing Room A" />
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmBriefing()" [disabled]="!canConfirmBriefing" class="btn btn--green">CONFIRM BRIEFING</button>
+      <button (click)="cancelBriefing()" class="btn btn--orange">CANCEL</button>
+    </div>
+  </div>
+</div>

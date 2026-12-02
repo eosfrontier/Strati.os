@@ -5,114 +5,182 @@
   </div>
 
 
-  <div class="form__item">
-    <label for="title">Title</label>
-    <div class="form__input" [ngClass]="fieldCss(title)">
-      <input type="text" formControlName="title" id="title" name="title" placeholder="Operation Skyjack" />
+  <div class="form__row">
+    <div class="form__item form__item--wide">
+      <label for="title">Title</label>
+      <div class="form__input" [ngClass]="fieldCss(title)">
+        <input type="text" formControlName="title" id="title" name="title" placeholder="Operation Skyjack" />
+      </div>
+      <app-form-error-field [displayError]="isValid(title)" errorMsg='Title is missing. Imagine if someone dies on "operation Untitled". What will you
+            tell their parents?'></app-form-error-field>
     </div>
-    <app-form-error-field [displayError]="isValid(title)" errorMsg='Title is missing. Imagine if someone dies on "operation Untitled". What will you
-          tell their parents?'></app-form-error-field>
-  </div>
 
-
-  <div class="form__item">
-    <label for="title">Departure time</label>
-    <div class="form__input" [ngClass]="fieldCss(departureTime)">
-      <input type="time" formControlName="departureTime" id="departureTime" name="departureTime" />
-    </div>
-    <app-form-error-field [displayError]="isValid(departureTime)" errorMsg='This is not a valid time.'>
-    </app-form-error-field>
-  </div>
-
-
-  <div class="form__item">
-    <label for="priority">Priority</label>
-    <div class="form__input" [ngClass]="fieldCss(priority)">
-      <input type="number" formControlName="priority" id="priority" name="priority" min="0" max="9"
-        onkeypress="return event.charCode >= 48 && event.charCode <= 57" pattern="[0-9]*" inputmode="numeric" />
-    </div>
-    <app-form-error-field [displayError]="isValid(priority)"
-      errorMsg='he priority is invalid/missing It can be a number from 0 to 9.'></app-form-error-field>
-  </div>
-
-
-  <div class="form__item">
-    <label for="type">Mission type</label>
-    <div class="form__input" [ngClass]="fieldCss(type)">
-      <input type="text" formControlName="type" id="type" name="type" placeholder="Combat" />
-    </div>
-    <app-form-error-field [displayError]="isValid(type)"
-      errorMsg='What kind of mission will this be? Or are you planning to send soldiers to do xeno-archeology?'>
-    </app-form-error-field>
-  </div>
-
-
-  <div class="form__item">
-    <label for="colorcode">Colour Code</label>
-    <div class="form__input">
-      <select name="colorcode" id="colorcode" formControlName="colorcode">
-        <option value="gray" selected="selected">None</option>
-        <option value="green">Green</option>
-        <option value="blue">Blue</option>
-        <option value="yellow">Yellow</option>
-        <option value="orange">Orange</option>
-        <option value="red">Red</option>
-      </select>
+    <div class="form__item form__item--code">
+      <label for="iccMissionCode">ICC Mission Code</label>
+      <div class="form__input" [ngClass]="fieldCss(iccMissionCode)">
+        <input type="text" formControlName="iccMissionCode" id="iccMissionCode" name="iccMissionCode"
+          maxlength="3" placeholder="Optional" />
+      </div>
+      <app-form-error-field [displayError]="isValid(iccMissionCode)"
+        errorMsg='Max 3 characters.'></app-form-error-field>
     </div>
   </div>
 
 
-  <div class="form__item">
-    <label for="goal">Mission goal</label>
-    <div class="form__input" [ngClass]="fieldCss(goal)">
-      <input type="text" formControlName="goal" id="goal" name="goal" placeholder="Keep it less than 200 letters short."
-        maxlength="200" />
-    </div>
-    <app-form-error-field [displayError]="isValid(goal)"
-      errorMsg='This mission is missing a goal. Are you going to just go out there and figure it out on the way there? No.'>
-    </app-form-error-field>
-  </div>
-
-
-  <div class="form__item">
-    <label for="xo">Mission Leader (CO)</label>
-    <div class="form__input" [ngClass]="fieldCss(xo)">
-      <input type="text" formControlName="xo" id="xo" name="xo" placeholder="" />
+  <div class="form__row">
+    <div class="form__item">
+      <label for="icdate">IC Date</label>
+      <div class="form__input" [ngClass]="fieldCss(icdate)">
+        <input type="text" formControlName="icdate" id="icdate" name="icdate" placeholder="DD.MM.240NT" />
+      </div>
+      <app-form-error-field [displayError]="isValid(icdate)" errorMsg='This is not a valid IC date (e.g. 18.05.240NT).'>
+      </app-form-error-field>
     </div>
 
-    <app-form-error-field [displayError]="isValid(xo)"
-      errorMsg='A mission without someone being responsible. Excellent use of your budget.'>
-    </app-form-error-field>
-  </div>
+    <div class="form__item">
+      <label for="departureTime">Departure time</label>
+      <div class="form__input" [ngClass]="fieldCss(departureTime)">
+        <input type="time" formControlName="departureTime" id="departureTime" name="departureTime" />
+      </div>
+      <app-form-error-field [displayError]="isValid(departureTime)" errorMsg='This is not a valid time.'>
+      </app-form-error-field>
+    </div>
 
+    <div class="form__item form__item--compact">
+      <label for="priority">Priority</label>
+      <div class="form__input" [ngClass]="fieldCss(priority)">
+        <input type="number" formControlName="priority" id="priority" name="priority" min="0" max="9"
+          onkeypress="return event.charCode >= 48 && event.charCode <= 57" pattern="[0-9]*" inputmode="numeric" />
+      </div>
+      <app-form-error-field [displayError]="isValid(priority)"
+        errorMsg='he priority is invalid/missing It can be a number from 0 to 9.'></app-form-error-field>
+    </div>
 
-  <div class="form__item">
-    <label for="authorised">Authorised?</label>
-    <input formControlName="authorised" id="authorised" name="authorised" type="checkbox" value="authorised" />
-    <div class="form__checkbox"></div>
-  </div>
-
-
-  <div class="form__item">
-    <label for="authorisedby">Authorised by</label>
-    <div class="form__input">
-      <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby" placeholder="" />
+    <div class="form__item">
+      <label for="colorcode">Colour Code</label>
+      <div class="form__input">
+        <select name="colorcode" id="colorcode" formControlName="colorcode">
+          <option value="gray" selected="selected">None</option>
+          <option value="green">Green</option>
+          <option value="blue">Blue</option>
+          <option value="yellow">Yellow</option>
+          <option value="orange">Orange</option>
+          <option value="red">Red</option>
+        </select>
+      </div>
     </div>
   </div>
 
 
+  <div class="form__row">
+    <div class="form__item form__item--fifth">
+      <label for="type">Mission type</label>
+      <div class="form__input" [ngClass]="fieldCss(type)">
+        <input type="text" formControlName="type" id="type" name="type" placeholder="Combat" />
+      </div>
+      <app-form-error-field [displayError]="isValid(type)"
+        errorMsg='What kind of mission will this be? Or are you planning to send soldiers to do xeno-archeology?'>
+      </app-form-error-field>
+    </div>
+
+    <div class="form__item form__item--four-fifths">
+      <label for="goal">Mission goal</label>
+      <div class="form__input" [ngClass]="fieldCss(goal)">
+        <input type="text" formControlName="goal" id="goal" name="goal" placeholder="Keep it less than 200 letters short."
+          maxlength="200" />
+      </div>
+      <app-form-error-field [displayError]="isValid(goal)"
+        errorMsg='This mission is missing a goal. Are you going to just go out there and figure it out on the way there? No.'>
+      </app-form-error-field>
+    </div>
+  </div>
+
+
+  <div class="form__row">
+    <div class="form__item">
+      <label for="xo">Mission Leader (CO)</label>
+      <div class="form__input" [ngClass]="fieldCss(xo)">
+        <input type="text" formControlName="xo" id="xo" name="xo" list="event-player-suggestions" placeholder="" />
+      </div>
+      <app-form-error-field [displayError]="isValid(xo)"
+        errorMsg='A mission without someone being responsible. Excellent use of your budget.'>
+      </app-form-error-field>
+    </div>
+
+    <div class="form__item form__item--checkbox">
+      <label for="authorised">Authorised?</label>
+      <input formControlName="authorised" id="authorised" name="authorised" type="checkbox" value="authorised" />
+      <div class="form__checkbox"></div>
+    </div>
+
+    <div class="form__item" [class.form__item--hidden-placeholder]="!authorised.value">
+      <ng-container *ngIf="authorised.value">
+        <label for="authorisedby">Authorised by</label>
+        <div class="form__input" [ngClass]="fieldCss(authorisedby)">
+          <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby"
+            list="event-player-suggestions" placeholder="" />
+        </div>
+        <app-form-error-field [displayError]="isValid(authorisedby)"
+          errorMsg='Please enter who authorised this mission.'>
+        </app-form-error-field>
+      </ng-container>
+    </div>
+  </div>
+
+  <datalist id="event-player-suggestions">
+    <option *ngFor="let playerName of playerSuggestions" [value]="playerName"></option>
+  </datalist>
+
+
   <div class="form__item">
-    <label for="shuttle">Shuttle Needed</label>
+    <label for="shuttle">Travel method</label>
     <div class="form__input">
       <select name="shuttle" id="shuttle" formControlName="shuttle">
 
         <option selected="selected" value="none">(None)</option>
+        <option value="Walking">Walking</option>
+        <option value="Portal">Portal</option>
         <ng-container *ngIf="shuttleList">
-          <option *ngFor="let shuttle of shuttleList | orderBy 'name'" [value]="shuttle.name">{{ shuttle.name }} - {{
-            shuttle.class }}</option>
+          <option *ngFor="let shuttle of shuttleList | orderBy: 'name'" [value]="shuttle.name"
+            [disabled]="isShuttleDisabled(shuttle)">{{ formatShuttleOption(shuttle) }}</option>
         </ng-container>
 
       </select>
+    </div>
+  </div>
+
+  <div class="form__row" *ngIf="isShuttleSelected">
+    <div class="form__item">
+      <label for="pilot1">Pilot 1</label>
+      <div class="form__input">
+        <select name="pilot1" id="pilot1" formControlName="pilot1">
+          <option value="">(None)</option>
+          <option value="" disabled *ngIf="loadingPilots">Loading qualified pilots...</option>
+          <option *ngIf="isUnlistedPilot(pilot1.value)" [value]="pilot1.value">{{ pilot1.value }}</option>
+          <option *ngFor="let pilot of eligiblePilots" [value]="pilot.name"
+            [disabled]="pilot2.value && pilot.name === pilot2.value">{{ formatPilotOption(pilot) }}</option>
+        </select>
+      </div>
+      <small class="pilot-hint" *ngIf="loadingPilots">Checking player skills and implants...</small>
+      <small class="pilot-hint" *ngIf="!loadingPilots && requiredSkillLabels.length > 0 && eligiblePilots.length > 0">
+        Required skill: {{ requiredSkillLabels.join(', ') }}
+      </small>
+      <small class="pilot-hint pilot-hint--warn" *ngIf="!loadingPilots && eligiblePilots.length === 0">
+        No registered players have {{ requiredSkillLabels.length > 0 ? ('required skill: ' + requiredSkillLabels.join(', ')) : 'an active character' }}.
+      </small>
+    </div>
+
+    <div class="form__item">
+      <label for="pilot2">Pilot 2</label>
+      <div class="form__input">
+        <select name="pilot2" id="pilot2" formControlName="pilot2">
+          <option value="">(None)</option>
+          <option value="" disabled *ngIf="loadingPilots">Loading qualified pilots...</option>
+          <option *ngIf="isUnlistedPilot(pilot2.value)" [value]="pilot2.value">{{ pilot2.value }}</option>
+          <option *ngFor="let pilot of eligiblePilots" [value]="pilot.name"
+            [disabled]="pilot1.value && pilot.name === pilot1.value">{{ formatPilotOption(pilot) }}</option>
+        </select>
+      </div>
     </div>
   </div>
 

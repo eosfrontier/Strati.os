@@ -78,6 +78,27 @@
             }
         }
 
+        &.entry--departing-soon {
+            animation: amberPulse 2s ease-in-out infinite;
+            background-color: #e69500;
+            color: #161616;
+            font-weight: bold;
+
+            .missions__rows {
+                color: #161616;
+
+                &.mission-status.status--ready {
+                    color: #161616;
+                    font-weight: bold;
+                }
+
+                .ic-day {
+                    color: #1a2d3d;
+                    font-weight: bold;
+                }
+            }
+        }
+
     }
 
     &__rows {
@@ -92,6 +113,35 @@
         }
         &.text-right {
             text-align: right;
+        }
+        &.ic-date, &.departure-time {
+            white-space: nowrap;
+        }
+        &.icc-code {
+            flex: 0.5;
+            white-space: nowrap;
+        }
+        &.mission-status {
+            flex: 1.5;
+
+            &.status--briefing {
+                color: $beaconblue;
+            }
+            &.status--ready {
+                color: $gubatyellow;
+            }
+            &.status--departed {
+                color: $bluebright;
+            }
+            &.status--returned {
+                color: $orbitgreen;
+            }
+            &.status--updated {
+                color: $terminalorange;
+            }
+        }
+        .ic-day {
+            color: $bluebright;
         }
     }
 

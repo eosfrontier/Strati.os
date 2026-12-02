@@ -1,6 +1,8 @@
+import { environmentSecret } from './environment.prod.secret';
+
 const SERVER_URL = 'https://cic.eosfrontier.space/';
 const API_BASE = `${SERVER_URL}api/`;
-const API_ORTHANC = `https://api.eosfrontier.space/orthanc/`
+const API_ORTHANC = 'https://api.eosfrontier.space/orthanc/';
 
 export const environment = {
   production: true,
@@ -22,6 +24,19 @@ export const environment = {
     API_URL: `${API_BASE}missions/`
   },
   SHUTTLE: {
-    API_URL: `${API_ORTHANC}v2/shuttlebay/`
+    API_URL: `${API_ORTHANC}v2/shuttlebay/`,
+    TOKEN: environmentSecret.SHUTTLE_TOKEN
+  },
+  SKILL: {
+    API_URL: `${API_ORTHANC}v2/skills/`,
+    TOKEN: environmentSecret.SHUTTLE_TOKEN
+  },
+  EVENT_PLAYERS: {
+    API_URL: `${API_ORTHANC}v2/event/current/players/`,
+    TOKEN: environmentSecret.SHUTTLE_TOKEN
+  },
+  CHAR_SKILLS: {
+    API_URL: `${API_ORTHANC}v2/chars_player/skills/`,
+    TOKEN: environmentSecret.SHUTTLE_TOKEN
   }
 };

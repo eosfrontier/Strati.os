@@ -7,6 +7,7 @@ import { SharedModule } from './shared/shared.module';
 import { ErrorPageComponent } from './error-page/error-page.component';
 import { AdminGridModule } from './admin-grid/admin-grid.module';
 import { FobGridModule } from './fob-grid/fob-grid.module';
+import { ShuttleGridModule } from './shuttle-grid/shuttle-grid.module';
 
 import { OrderModule } from 'ngx-order-pipe';
 
@@ -49,6 +50,7 @@ import { OfflineDialogComponent } from './offline-dialog/offline-dialog.componen
     AdminGridModule,
     SharedModule,
     FobGridModule,
+    ShuttleGridModule,
     FontAwesomeModule,
     OrderModule
   ],

@@ -1,0 +1,311 @@
+import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { FormsModule } from '@angular/forms';
+import { MissionsViewComponent } from './view.component';
+import { MissionService } from '../../../shared/services/mission.service';
+import { ShuttleService } from '../../../shared/services/shuttle.service';
+import { DateService } from '../../../shared/services/date.service';
+import { Mission } from '../../../shared/models/mission';
+import { Shuttle } from '../../../shared/models/shuttle';
+import { environment } from '../../../../environments/environment';
+
+function createMission(
+  title: string,
+  icdate: string,
+  hour: number,
+  minute: number,
+  priority: number,
+  shuttle?: string,
+  status?: string
+): Mission {
+  const mission = new Mission();
+  mission._id = title;
+  mission.title = title;
+  mission.type = 'Recon';
+  mission.goal = 'Goal';
+  mission.colorcode = 'blue';
+  mission.icdate = icdate;
+  mission.shuttle = shuttle;
+  mission.status = status;
+  mission.authorised = true;
+  mission.departureTime = new Date(2026, 10, 22, hour, minute, 0, 0);
+  mission.priority = priority;
+  return mission;
+}
+
+function createShuttle(id: string, name: string): Shuttle {
+  const shuttle = new Shuttle();
+  shuttle.id = id;
+  shuttle.name = name;
+  shuttle.serial_number = `SN-${id}`;
+  shuttle.class = 'Vespa-class multirole shuttle';
+  shuttle.status_name = 'Ready';
+  shuttle.status = '0';
+  shuttle.operable = '1';
+  shuttle.state = 'Fully operational';
+  return shuttle;
+}
+
+describe('MissionsViewComponent', () => {
+  let component: MissionsViewComponent;
+  let fixture: ComponentFixture<MissionsViewComponent>;
+  let missionService: MissionService;
+  let shuttleService: ShuttleService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(async(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule, FormsModule],
+      declarations: [MissionsViewComponent],
+      providers: [DateService, MissionService, ShuttleService]
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    missionService = TestBed.inject(MissionService);
+    shuttleService = TestBed.inject(ShuttleService);
+    httpMock = TestBed.inject(HttpTestingController);
+    httpMock.match(environment.DATETIME.API_URL);
+    httpMock.match(environment.MISSIONS.API_URL);
+    httpMock.match(environment.SHUTTLE.API_URL);
+
+    fixture = TestBed.createComponent(MissionsViewComponent);
+    component = fixture.componentInstance;
+  });
+
+  it('should display missions sorted by IC date then departure time with ICC code, travel method, and status shown', () => {
+    const early = createMission('Same Day Early', '18.05.240NT', 9, 30, 5, 'Louisa', 'Planned (time updated)');
+    early.iccMissionCode = 'M09';
+    early.pilot1 = 'Alice Pilot';
+    early.pilot2 = 'Bob Implant';
+    missionService.missionList.next([
+      createMission('Later Day', '19.05.240NT', 8, 0, 0, 'Portal', 'Planned'),
+      createMission('Same Day Late', '18.05.240NT', 15, 0, 1, undefined, ''),
+      early
+    ]);
+
+    fixture.detectChanges();
+
+    const rows: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.missions__row');
+    expect(rows.length).toEqual(3);
+    expect(rows[0].textContent).toContain('Same Day Early');
+    expect(rows[0].querySelector('.icc-code-col').textContent).toContain('ICC Mission Code:');
+    expect(rows[0].querySelector('.icc-code-col').textContent).toContain('M09');
+    expect(rows[0].textContent).toContain('18.05.240NT');
+    expect(rows[0].textContent).toContain('09:30');
+    expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Travel method:');
+    expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Louisa');
+    expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Pilots: Alice Pilot, Bob Implant');
+    expect(rows[0].querySelector('.status-col').textContent).toContain('Planned (time updated)');
+    expect(rows[1].textContent).toContain('Same Day Late');
+    expect(rows[1].querySelector('.icc-code-col').textContent).toContain('-');
+    const actionLabels = Array.from(rows[0].querySelectorAll('.missions__row__actions button'))
+      .map(b => b.textContent.trim());
+    expect(actionLabels).toEqual(['BRIEFING', 'DEPARTING SOON', 'DEPARTED', 'RETURNED']);
+    expect(rows[1].textContent).toContain('15:00');
+    expect(rows[1].querySelector('.shuttle-col').textContent).toContain('none');
+    expect(rows[1].querySelector('.status-col').textContent).toContain('Planned');
+    expect(rows[2].textContent).toContain('Later Day');
+    expect(rows[2].querySelector('.shuttle-col').textContent).toContain('Portal');
+  });
+
+  it('should set Ready to Depart status and switch shuttle to Prep when clicking Departing Soon', () => {
+    const louisa = createShuttle('1', 'Louisa');
+    shuttleService.shuttleList.next([louisa]);
+    fixture.detectChanges();
+
+    spyOn(missionService, 'updateMissionStatus');
+    spyOn(shuttleService, 'updateShuttleStatus');
+
+    component.markDepartingSoon(createMission('Walk Mission', '18.05.240NT', 9, 0, 1, 'Walking'));
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      jasmine.objectContaining({ title: 'Walk Mission' }),
+      'Ready to Depart - Go to Main Entrance'
+    );
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+
+    component.markDepartingSoon(createMission('Portal Mission', '18.05.240NT', 10, 0, 1, 'Portal'));
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      jasmine.objectContaining({ title: 'Portal Mission' }),
+      'Ready to Depart - Go to Plaza'
+    );
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+
+    component.markDepartingSoon(createMission('Shuttle Mission', '18.05.240NT', 11, 0, 1, 'Louisa'));
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      jasmine.objectContaining({ title: 'Shuttle Mission' }),
+      'Ready to Depart - Go to Shuttlebay'
+    );
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(louisa, 'Prep');
+  });
+
+  it('should mark mission Departed and update shuttle status to On Mission only for shuttle travel', () => {
+    const louisa = createShuttle('1', 'Louisa');
+    shuttleService.shuttleList.next([louisa]);
+    fixture.detectChanges();
+
+    spyOn(missionService, 'updateMissionStatus');
+    spyOn(shuttleService, 'updateShuttleStatus');
+
+    component.markDeparted(createMission('Walk Mission', '18.05.240NT', 9, 0, 1, 'Walking'));
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      jasmine.objectContaining({ title: 'Walk Mission' }),
+      'Departed'
+    );
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+
+    component.markDeparted(createMission('Shuttle Mission', '18.05.240NT', 11, 0, 1, 'Louisa'));
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      jasmine.objectContaining({ title: 'Shuttle Mission' }),
+      'Departed'
+    );
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(louisa, 'On Mission');
+
+    // With pilots assigned, resolves primary pilot characterID and populates assignedToId
+    const piloted = createMission('Piloted Mission', '18.05.240NT', 12, 0, 1, 'Louisa');
+    piloted.pilot1 = 'Alice Pilot';
+    piloted.pilot2 = 'Bob Implant';
+    component.markDeparted(piloted);
+    httpMock.expectOne(environment.EVENT_PLAYERS.API_URL).flush([
+      { characterID: '42', character_name: 'Alice Pilot', sheet_status: 'active' },
+      { characterID: '77', character_name: 'Bob Implant', sheet_status: 'active' }
+    ]);
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'On Mission',
+      undefined,
+      { assignedToId: '42' }
+    );
+
+    // Falls back to assignedToName if pilot is not in current-event players list
+    const unlisted = createMission('Reserve Pilot Mission', '18.05.240NT', 13, 0, 1, 'Louisa');
+    unlisted.pilot1 = 'Offline Reserve';
+    component.markDeparted(unlisted);
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'On Mission',
+      undefined,
+      { assignedToName: 'Offline Reserve' }
+    );
+  });
+
+  it('should immediately mark non-shuttle missions Returned, and prompt for shuttle status on shuttle return', () => {
+    const louisa = createShuttle('1', 'Louisa');
+    shuttleService.shuttleList.next([louisa]);
+    fixture.detectChanges();
+
+    spyOn(missionService, 'updateMissionStatus');
+    spyOn(shuttleService, 'updateShuttleStatus');
+
+    // Non-shuttle mission updates right away without dialog
+    component.markReturned(createMission('Portal Mission', '18.05.240NT', 9, 0, 1, 'Portal'));
+    expect(component.returningMission).toBeNull();
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      jasmine.objectContaining({ title: 'Portal Mission' }),
+      'Returned'
+    );
+
+    // Shuttle mission opens prompt dialog
+    const shuttleMission = createMission('Shuttle Mission', '18.05.240NT', 11, 0, 1, 'Louisa');
+    component.markReturned(shuttleMission);
+    fixture.detectChanges();
+
+    expect(component.returningMission).toBe(shuttleMission);
+    expect(component.selectedReturnStatus).toEqual('Returned from Mission');
+    expect(component.selectedReturnState).toEqual('Fully operational');
+    expect(fixture.nativeElement.querySelector('.return-dialog')).toBeTruthy();
+
+    const stateOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
+    );
+    expect(stateOptions.length).toEqual(10);
+
+    const statusOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-status option')
+    );
+    expect(statusOptions.map(o => o.value)).toEqual(['Ready', 'Returned from Mission', 'In-Repair', 'Missing']);
+
+    // Ready restricts condition dropdown to flyable states
+    component.onReturnStatusChange('Ready');
+    fixture.detectChanges();
+    const readyStateOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
+    );
+    expect(readyStateOptions.map(o => o.value)).toEqual(['Fully operational', 'Light Damage (Can still fly)']);
+
+    // Missing hides the condition dropdown entirely
+    component.onReturnStatusChange('Missing');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select#return-shuttle-state')).toBeNull();
+
+    // In-Repair excludes Fully operational and defaults away from it
+    component.onReturnStatusChange('In-Repair');
+    fixture.detectChanges();
+    const repairStateOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
+    );
+    expect(repairStateOptions.length).toEqual(9);
+    expect(repairStateOptions.map(o => o.value)).not.toContain('Fully operational');
+    expect(component.selectedReturnState).toEqual('Undergoing repairs');
+
+    component.selectedReturnState = 'Severe Damage (Extensive Repairs) (1 day)';
+    component.confirmReturn();
+
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(shuttleMission, 'Returned');
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'In-Repair',
+      'Severe Damage (Extensive Repairs) (1 day)',
+      { assignedToId: null, assignedToName: null }
+    );
+    expect(component.returningMission).toBeNull();
+
+    // Confirming return as Missing omits condition override and clears assignee
+    const missingMission = createMission('Lost Shuttle Mission', '18.05.240NT', 12, 0, 1, 'Louisa');
+    component.markReturned(missingMission);
+    component.onReturnStatusChange('Missing');
+    component.confirmReturn();
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'Missing',
+      undefined,
+      { assignedToId: null, assignedToName: null }
+    );
+  });
+
+  it('should prompt for briefing time and location and set Briefing Planned status', () => {
+    const mission = createMission('Briefing Mission', '18.05.240NT', 14, 0, 1, 'Walking', 'Planned');
+    spyOn(missionService, 'updateMissionStatus');
+
+    component.openBriefingDialog(mission);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.briefing-dialog')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('label[for="briefing-time"]').textContent.trim())
+      .toEqual('What time will the briefing begin?');
+    expect(fixture.nativeElement.querySelector('label[for="briefing-location"]').textContent.trim())
+      .toEqual('Where will the briefing be held?');
+    expect(component.canConfirmBriefing).toBeFalsy();
+
+    component.briefingTime = '13:30';
+    expect(component.canConfirmBriefing).toBeFalsy();
+    component.briefingLocation = 'Briefing Room A';
+    expect(component.canConfirmBriefing).toBeTruthy();
+
+    component.confirmBriefing();
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      mission,
+      'Briefing Planned at 13:30 - Report to Briefing Room A'
+    );
+    expect(component.briefingMission).toBeNull();
+
+    // Re-opening pre-populates existing briefing time and location
+    mission.status = 'Briefing Planned at 13:30 - Report to Briefing Room A';
+    expect(component.isStatusBriefing(mission)).toBeTruthy();
+    component.openBriefingDialog(mission);
+    expect(component.briefingTime).toEqual('13:30');
+    expect(component.briefingLocation).toEqual('Briefing Room A');
+    component.cancelBriefing();
+    expect(component.briefingMission).toBeNull();
+  });
+});

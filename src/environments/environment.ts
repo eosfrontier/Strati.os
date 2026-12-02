@@ -22,7 +22,20 @@ export const environment = {
     API_URL: `${API_BASE}missions/`
   },
   SHUTTLE: {
-    API_URL: `${API_ORTHANC}v2/shuttlebay/`
+    API_URL: `${API_ORTHANC}v2/shuttlebay/`,
+    TOKEN: ''
+  },
+  SKILL: {
+    API_URL: `${API_ORTHANC}v2/skills/`,
+    TOKEN: ''
+  },
+  EVENT_PLAYERS: {
+    API_URL: `${API_ORTHANC}v2/event/current/players/`,
+    TOKEN: ''
+  },
+  CHAR_SKILLS: {
+    API_URL: `${API_ORTHANC}v2/chars_player/skills/`,
+    TOKEN: ''
   }
 };
 /*

@@ -1,10 +1,14 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHandler } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { Mission } from '../models/mission';
 import { environment } from '../../../environments/environment';
+import { DateService } from './date.service';
 
+
+const RETURNED_HIDE_AFTER_MS = 60 * 60 * 1000;
+const PENDING_APPROVAL_STATUS = 'Being Planned/Pending Approval';
 
 @Injectable({
   providedIn: 'root'
@@ -15,7 +19,10 @@ export class MissionService {
   missionList: BehaviorSubject<Mission[]> = new BehaviorSubject(null);
   selectedMission: BehaviorSubject<Mission> = new BehaviorSubject(null);
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private dateService: DateService
+  ) {
     this.renewApiSubscription();
   }
 
@@ -24,7 +31,65 @@ export class MissionService {
   }
 
   private setMissionList(list: Mission[]): void {
-    this.missionList.next(list);
+    this.missionList.next(this.sortMissions(list));
+  }
+
+  /**
+   * @description returns a new array sorted by IC date ascending, then departure time (HH:mm) ascending, then priority.
+   */
+  public sortMissions(missions: Mission[]): Mission[] {
+    if (!missions) {
+      return missions;
+    }
+    return [...missions].sort((a, b) => this.compareMissions(a, b));
+  }
+
+  private compareMissions(a: Mission, b: Mission): number {
+    const dateDiff = this.compareNumbers(
+      this.dateService.getIcDateSortKey(a && a.icdate),
+      this.dateService.getIcDateSortKey(b && b.icdate)
+    );
+    if (dateDiff !== 0) {
+      return dateDiff;
+    }
+
+    const timeDiff = this.compareNumbers(
+      this.getDepartureTimeSortKey(a && a.departureTime),
+      this.getDepartureTimeSortKey(b && b.departureTime)
+    );
+    if (timeDiff !== 0) {
+      return timeDiff;
+    }
+
+    return this.compareNumbers(
+      this.getPrioritySortKey(a && a.priority),
+      this.getPrioritySortKey(b && b.priority)
+    );
+  }
+
+  private getDepartureTimeSortKey(departureTime: Date | string): number {
+    if (departureTime == null || departureTime === '') {
+      return Infinity;
+    }
+    const date = new Date(departureTime);
+    if (isNaN(date.getTime())) {
+      return Infinity;
+    }
+    return date.getHours() * 60 + date.getMinutes();
+  }
+
+  private getPrioritySortKey(priority: number): number {
+    if (priority == null || isNaN(Number(priority))) {
+      return Infinity;
+    }
+    return Number(priority);
+  }
+
+  private compareNumbers(a: number, b: number): number {
+    if (a === b) {
+      return 0;
+    }
+    return a < b ? -1 : 1;
   }
 
   public selectMission(selected: Mission): void {
@@ -60,13 +125,93 @@ export class MissionService {
     );
   }
 
+  public getTravelMethodKind(travelMethod: string): 'none' | 'walking' | 'portal' | 'shuttle' {
+    const normalized = (travelMethod || '').trim().toLowerCase();
+    if (!normalized || normalized === 'none') {
+      return 'none';
+    }
+    if (normalized === 'walking' || normalized === 'walk') {
+      return 'walking';
+    }
+    if (normalized === 'portal') {
+      return 'portal';
+    }
+    return 'shuttle';
+  }
+
+  public isShuttleTravelMethod(travelMethod: string): boolean {
+    return this.getTravelMethodKind(travelMethod) === 'shuttle';
+  }
+
+  public getReadyToDepartStatus(travelMethod: string): string {
+    switch (this.getTravelMethodKind(travelMethod)) {
+      case 'walking':
+        return 'Ready to Depart - Go to Main Entrance';
+      case 'portal':
+        return 'Ready to Depart - Go to Plaza';
+      case 'shuttle':
+        return 'Ready to Depart - Go to Shuttlebay';
+      default:
+        return 'Ready to Depart';
+    }
+  }
+
+  public getBriefingStatus(time: string, location: string): string {
+    return `Briefing Planned at ${(time || '').trim()} - Report to ${(location || '').trim()}`;
+  }
+
+  public getDisplayStatus(mission: Mission): string {
+    if (!mission) {
+      return '';
+    }
+    if (mission.status && mission.status.trim()) {
+      return mission.status.trim();
+    }
+    return mission.authorised ? 'Planned' : PENDING_APPROVAL_STATUS;
+  }
+
+  public isReturnedMoreThanOneHourAgo(mission: Mission, nowMs: number = Date.now()): boolean {
+    if (!mission || this.getDisplayStatus(mission).toLowerCase() !== 'returned') {
+      return false;
+    }
+    if (!mission.returnedTime) {
+      return false;
+    }
+    const returnedMs = new Date(mission.returnedTime).getTime();
+    if (isNaN(returnedMs)) {
+      return false;
+    }
+    return (nowMs - returnedMs) > RETURNED_HIDE_AFTER_MS;
+  }
+
+  public updateMissionStatus(mission: Mission, status: string): Mission {
+    const normalized = (status || '').trim().toLowerCase();
+    const returnedTime = normalized === 'returned' ? new Date() : null;
+    const updated = Object.assign(new Mission(), mission, { status, returnedTime });
+    this.updateMission(updated);
+    const currentList = this.missionList.getValue();
+    if (Array.isArray(currentList)) {
+      const nextList = currentList.map(item => (
+        (updated._id && item._id === updated._id) || item === mission ? updated : item
+      ));
+      this.setMissionList(nextList);
+    }
+    return updated;
+  }
+
   /** ******** FORM ********** */
-  public convertFormDataToMission(formData: any): Mission {
+  public convertFormDataToMission(formData: any, existing?: Mission): Mission {
 
     const departureTime = new Date();
       departureTime.setSeconds(0);
+      departureTime.setMilliseconds(0);
       departureTime.setHours(formData.departureTime.split(':')[0]);
       departureTime.setMinutes(formData.departureTime.split(':')[1]);
+
+    const rawIcDate = typeof formData.icdate === 'string' ? formData.icdate.trim() : '';
+    const icdate = rawIcDate
+      ? this.dateService.normalizeIcDate(rawIcDate)
+      : this.dateService.getCurrentIcDateString();
 
     const mission = new Mission();
       mission._id = formData._id;
@@ -75,15 +220,59 @@ export class MissionService {
       mission.type = formData.type;
       mission.goal = formData.goal;
       mission.title = formData.title;
+      mission.iccMissionCode = typeof formData.iccMissionCode === 'string' ? formData.iccMissionCode.trim() : '';
       mission.xo = formData.xo;
+      mission.icdate = icdate;
       mission.colorcode = formData.colorcode;
       mission.authorised = formData.authorised;
       mission.authorisedby = formData.authorisedby;
       mission.departureTime = departureTime;
       mission.shuttle = formData.shuttle;
+      const isShuttle = this.isShuttleTravelMethod(formData.shuttle);
+      mission.pilot1 = isShuttle && typeof formData.pilot1 === 'string' ? formData.pilot1.trim() : '';
+      mission.pilot2 = isShuttle && typeof formData.pilot2 === 'string' ? formData.pilot2.trim() : '';
+      mission.status = this.resolveMissionStatus(formData, departureTime, existing);
+      mission.returnedTime = mission.status.toLowerCase() === 'returned' && existing
+        ? existing.returnedTime
+        : null;
       mission.editcounter = 0;
       mission.delayed = false;
     return mission;
+  }
+
+  private resolveMissionStatus(formData: any, newDepartureTime: Date, existing?: Mission): string {
+    if (!formData.authorised) {
+      return PENDING_APPROVAL_STATUS;
+    }
+    if (!existing || !existing.authorised) {
+      return 'Planned';
+    }
+    const previousTime = this.formatTimeOfDay(existing.departureTime);
+    const nextTime = this.formatTimeOfDay(newDepartureTime);
+    if (previousTime !== null && nextTime !== null && previousTime !== nextTime) {
+      return 'Planned (time updated)';
+    }
+    const existingStatus = existing.status ? existing.status.trim() : '';
+    if (!existingStatus) {
+      return 'Planned';
+    }
+    if (existingStatus.indexOf('Ready to Depart') === 0) {
+      return this.getReadyToDepartStatus(formData.shuttle);
+    }
+    return existingStatus;
+  }
+
+  private formatTimeOfDay(value: Date | string): string | null {
+    if (value == null || value === '') {
+      return null;
+    }
+    const date = new Date(value);
+    if (isNaN(date.getTime())) {
+      return null;
+    }
+    const hours = date.getHours() < 10 ? `0${date.getHours()}` : `${date.getHours()}`;
+    const minutes = date.getMinutes() < 10 ? `0${date.getMinutes()}` : `${date.getMinutes()}`;
+    return `${hours}:${minutes}`;
   }
 
   public createNewMission(mission: Mission): void {

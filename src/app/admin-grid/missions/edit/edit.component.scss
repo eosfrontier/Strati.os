@@ -64,4 +64,19 @@
 
 option {
     background-color: #312f2f;
+
+    &:disabled {
+        color: #777;
+        font-style: italic;
+    }
+}
+
+.pilot-hint {
+    color: #909090;
+    font-size: 1.15rem;
+    margin-top: 0.4rem;
+
+    &--warn {
+        color: #ff922b;
+    }
 }

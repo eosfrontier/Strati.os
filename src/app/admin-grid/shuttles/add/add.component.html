@@ -1,0 +1,103 @@
+<form [formGroup]="shuttleForm" class="form__group" (ngSubmit)="submitShuttle()">
+
+  <div class="form__item">
+    <h2>Register new shuttle</h2>
+  </div>
+
+  <div class="form__item">
+    <label for="name">Name</label>
+    <div class="form__input" [ngClass]="fieldCss(name)">
+      <input type="text" formControlName="name" id="name" name="name" placeholder="Louisa" />
+    </div>
+    <app-form-error-field [displayError]="isValid(name)" errorMsg='Shuttle name is required.'>
+    </app-form-error-field>
+  </div>
+
+  <div class="form__item">
+    <label for="serial_number">Serial Number</label>
+    <div class="form__input" [ngClass]="fieldCss(serial_number)">
+      <input type="text" formControlName="serial_number" id="serial_number" name="serial_number"
+        [attr.maxlength]="serialNumberMaxLength" placeholder="LS-0032" />
+    </div>
+    <app-form-error-field [displayError]="isValid(serial_number)" errorMsg='Serial number is required (max 10 characters).'>
+    </app-form-error-field>
+  </div>
+
+  <div class="form__item">
+    <label for="class">Class</label>
+    <div class="form__input" [ngClass]="fieldCss(shuttleClass)">
+      <select name="class" id="class" formControlName="class">
+        <option value="" disabled *ngIf="loadingClasses">Loading shuttle classes...</option>
+        <option value="" *ngIf="!loadingClasses && shuttleClasses.length > 0">-- Select a shuttle class --</option>
+        <option value="" disabled *ngIf="!loadingClasses && shuttleClasses.length === 0">No shuttle classes available</option>
+        <option *ngFor="let sc of shuttleClasses" [value]="sc.name">{{ sc.name }}</option>
+      </select>
+    </div>
+    <app-form-error-field [displayError]="isValid(shuttleClass)" errorMsg='Shuttle class is required.'>
+    </app-form-error-field>
+    <div class="error-text" *ngIf="classLoadError">
+      <p>{{ classLoadError }}</p>
+    </div>
+  </div>
+
+  <div class="class-stats" *ngIf="selectedClass">
+    <div class="class-stats__header">Class Specifications (read-only)</div>
+    <div class="class-stats__grid">
+      <div class="class-stats__item">
+        <span class="class-stats__label">Type</span>
+        <span class="class-stats__value class-stats__type">{{ selectedClass.type || '-' }}</span>
+      </div>
+      <div class="class-stats__item">
+        <span class="class-stats__label">Capacity</span>
+        <span class="class-stats__value class-stats__capacity">
+          {{ selectedClass.capacity !== null && selectedClass.capacity !== undefined ? selectedClass.capacity : '-' }}
+        </span>
+      </div>
+      <div class="class-stats__item">
+        <span class="class-stats__label">Armor</span>
+        <span class="class-stats__value class-stats__armor">{{ selectedClass.armor || 'None' }}</span>
+      </div>
+      <div class="class-stats__item">
+        <span class="class-stats__label">Required Skill</span>
+        <span class="class-stats__value class-stats__skill">
+          {{ loadingSkills ? 'Loading...' : (resolvedSkillDisplay || 'None') }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="form__item">
+    <label for="base">Home Base</label>
+    <div class="form__input" [ngClass]="fieldCss(base)">
+      <input type="text" formControlName="base" id="base" name="base" placeholder="Bastion" />
+    </div>
+  </div>
+
+  <div class="form__item">
+    <label for="state">Condition</label>
+    <div class="form__input" [ngClass]="fieldCss(state)">
+      <select formControlName="state" id="state" name="state">
+        <option *ngFor="let stateOpt of stateOptions" [value]="stateOpt">{{ stateOpt }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="form__item">
+    <label for="status_name">Status</label>
+    <div class="form__input" [ngClass]="fieldCss(status_name)">
+      <select formControlName="status_name" id="status_name" name="status_name">
+        <option *ngFor="let statusOpt of statusOptions" [value]="statusOpt">{{ statusOpt }}</option>
+      </select>
+    </div>
+  </div>
+
+  <div>
+    <button type="submit" [disabled]="!shuttleForm.valid" class="btn btn--green">
+      SUBMIT
+    </button>
+    <a (click)="goBack()" class="btn btn--orange">
+      BACK
+    </a>
+  </div>
+
+</form>
