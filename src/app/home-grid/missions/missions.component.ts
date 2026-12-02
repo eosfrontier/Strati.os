@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { MissionService } from '../../shared/services/mission.service';
 import { DateService } from '../../shared/services/date.service';
-import { Subscription } from 'rxjs';
+import { Subscription, interval } from 'rxjs';
 import { Mission } from '../../shared/models/mission';
 import { IcDate } from '../../shared/models/icdate';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
@@ -14,8 +14,10 @@ import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 export class MissionsComponent implements OnInit, OnDestroy {
 
   missionList: Mission[];
+  private allMissions: Mission[];
   missionSubscription: Subscription;
   dateSubscription: Subscription;
+  refreshSubscription: Subscription;
   currentIcDate: IcDate;
 
   faChevronDown = faChevronDown;
@@ -26,12 +28,28 @@ export class MissionsComponent implements OnInit, OnDestroy {
   ) { }
 
   ngOnInit(): void {
-    this.missionSubscription = this.missionService.getMissionList().subscribe(
-      missions => this.missionList = this.missionService.sortMissions(missions)
-    );
+    this.missionSubscription = this.missionService.getMissionList().subscribe(missions => {
+      this.allMissions = missions;
+      this.updateVisibleMissions();
+    });
     this.dateSubscription = this.dateService.getIcDate().subscribe(
       icDate => this.currentIcDate = icDate
     );
+    this.refreshSubscription = interval(60000).subscribe(() => {
+      this.updateVisibleMissions();
+    });
+  }
+
+  private updateVisibleMissions(): void {
+    if (!this.allMissions) {
+      this.missionList = this.allMissions;
+      return;
+    }
+    const now = Date.now();
+    const visible = this.allMissions.filter(
+      mission => !this.missionService.isReturnedMoreThanOneHourAgo(mission, now)
+    );
+    this.missionList = this.missionService.sortMissions(visible);
   }
 
   getDayOfWeek(icdate: string): string {
@@ -70,6 +88,9 @@ export class MissionsComponent implements OnInit, OnDestroy {
     }
     if (this.dateSubscription) {
       this.dateSubscription.unsubscribe();
+    }
+    if (this.refreshSubscription) {
+      this.refreshSubscription.unsubscribe();
     }
   }
 }

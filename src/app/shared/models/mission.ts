@@ -14,6 +14,7 @@ export class Mission {
     shuttle: string;
     status?: string;
     departureTime?: Date;
+    returnedTime?: Date;
     delayed: boolean;
     editcounter: number;
 }

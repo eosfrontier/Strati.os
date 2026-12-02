@@ -22,6 +22,7 @@ function buildMission(overrides: Partial<Mission>): Mission {
   mission.shuttle = overrides.shuttle || 'none';
   mission.status = overrides.status;
   mission.departureTime = overrides.departureTime;
+  mission.returnedTime = overrides.returnedTime;
   mission.delayed = false;
   mission.editcounter = 0;
   mission.creationtimestamp = 0;
@@ -310,6 +311,82 @@ describe('Service: MissionService', () => {
     const req = httpMock.expectOne(environment.MISSIONS.API_URL + 'update');
     expect(req.request.method).toEqual('POST');
     expect(req.request.body.status).toEqual('Departed');
+    expect(req.request.body.returnedTime).toBeNull();
     req.flush({ ok: true });
+  });
+
+  it('should record returnedTime when marked Returned, clear it on other statuses, and preserve on edit', () => {
+    const mission = buildMission({
+      _id: 'm4',
+      title: 'Supply Run',
+      icdate: '18.05.240NT',
+      departureTime: localTime(2026, 11, 22, 10, 0),
+      status: 'Departed'
+    });
+    service.missionList.next([mission]);
+
+    const before = Date.now();
+    const returned = service.updateMissionStatus(mission, 'Returned');
+    const after = Date.now();
+
+    expect(returned.returnedTime instanceof Date).toBeTruthy();
+    expect(returned.returnedTime.getTime()).toBeGreaterThanOrEqual(before);
+    expect(returned.returnedTime.getTime()).toBeLessThanOrEqual(after);
+
+    const retReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'update');
+    expect(retReq.request.body.returnedTime).toEqual(returned.returnedTime);
+    retReq.flush({ ok: true });
+
+    // Editing a returned mission without changing departure time preserves returnedTime
+    const editedSameTime = service.convertFormDataToMission({
+      _id: 'm4',
+      priority: 5,
+      icdate: '18.05.240NT',
+      departureTime: '10:00',
+      colorcode: 'gray',
+      title: 'Supply Run',
+      type: 'Recon',
+      goal: 'Updated note',
+      authorised: true,
+      authorisedby: 'Command',
+      shuttle: 'none',
+      xo: 'Commander'
+    }, returned);
+    expect(editedSameTime.status).toEqual('Returned');
+    expect(editedSameTime.returnedTime).toEqual(returned.returnedTime);
+
+    // Changing status away from Returned clears returnedTime
+    const reverted = service.updateMissionStatus(returned, 'Departed');
+    expect(reverted.returnedTime).toBeNull();
+    httpMock.expectOne(environment.MISSIONS.API_URL + 'update').flush({ ok: true });
+  });
+
+  it('should detect whether a returned mission returned more than 1 hour ago', () => {
+    const now = new Date(2026, 11, 2, 15, 0, 0, 0).getTime();
+    const returned30MinAgo = buildMission({
+      status: 'Returned',
+      returnedTime: new Date(now - 30 * 60 * 1000)
+    });
+    const returnedExactly1HourAgo = buildMission({
+      status: 'Returned',
+      returnedTime: new Date(now - 60 * 60 * 1000)
+    });
+    const returned61MinAgo = buildMission({
+      status: 'Returned',
+      returnedTime: new Date(now - 61 * 60 * 1000)
+    });
+    const returnedWithoutTimestamp = buildMission({
+      status: 'Returned'
+    });
+    const departedOldTimestamp = buildMission({
+      status: 'Departed',
+      returnedTime: new Date(now - 120 * 60 * 1000)
+    });
+
+    expect(service.isReturnedMoreThanOneHourAgo(returned30MinAgo, now)).toBeFalsy();
+    expect(service.isReturnedMoreThanOneHourAgo(returnedExactly1HourAgo, now)).toBeFalsy();
+    expect(service.isReturnedMoreThanOneHourAgo(returned61MinAgo, now)).toBeTruthy();
+    expect(service.isReturnedMoreThanOneHourAgo(returnedWithoutTimestamp, now)).toBeFalsy();
+    expect(service.isReturnedMoreThanOneHourAgo(departedOldTimestamp, now)).toBeFalsy();
   });
 });

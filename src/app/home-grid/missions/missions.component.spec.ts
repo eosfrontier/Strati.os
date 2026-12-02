@@ -156,4 +156,25 @@ describe('MissionsComponent', () => {
     expect(statusCells[0].classList).toContain('status--ready');
     expect(statusCells[1].classList).toContain('status--updated');
   });
+
+  it('should hide missions returned more than 1 hour ago while keeping recently returned missions visible', () => {
+    const now = Date.now();
+    const recentReturn = createMission('Recent Return', '18.05.240NT', 9, 0, 1);
+    recentReturn.status = 'Returned';
+    recentReturn.returnedTime = new Date(now - 30 * 60 * 1000);
+
+    const oldReturn = createMission('Old Return', '18.05.240NT', 8, 0, 1);
+    oldReturn.status = 'Returned';
+    oldReturn.returnedTime = new Date(now - 65 * 60 * 1000);
+
+    const activeMission = createMission('Active', '18.05.240NT', 10, 0, 1);
+    activeMission.status = 'Departed';
+
+    missionService.missionList.next([oldReturn, recentReturn, activeMission]);
+    fixture.detectChanges();
+
+    const titles = Array.from(fixture.nativeElement.querySelectorAll('.missions__entry'))
+      .map((r: HTMLElement) => r.querySelector('.missions__rows').textContent.trim());
+    expect(titles).toEqual(['Recent Return', 'Active']);
+  });
 });

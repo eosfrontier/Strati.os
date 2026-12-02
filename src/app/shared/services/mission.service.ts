@@ -7,6 +7,8 @@ import { environment } from '../../../environments/environment';
 import { DateService } from './date.service';
 
 
+const RETURNED_HIDE_AFTER_MS = 60 * 60 * 1000;
+
 @Injectable({
   providedIn: 'root'
 })
@@ -163,8 +165,24 @@ export class MissionService {
     return mission.authorised ? 'Planned' : '';
   }
 
+  public isReturnedMoreThanOneHourAgo(mission: Mission, nowMs: number = Date.now()): boolean {
+    if (!mission || this.getDisplayStatus(mission).toLowerCase() !== 'returned') {
+      return false;
+    }
+    if (!mission.returnedTime) {
+      return false;
+    }
+    const returnedMs = new Date(mission.returnedTime).getTime();
+    if (isNaN(returnedMs)) {
+      return false;
+    }
+    return (nowMs - returnedMs) > RETURNED_HIDE_AFTER_MS;
+  }
+
   public updateMissionStatus(mission: Mission, status: string): Mission {
-    const updated = Object.assign(new Mission(), mission, { status });
+    const normalized = (status || '').trim().toLowerCase();
+    const returnedTime = normalized === 'returned' ? new Date() : null;
+    const updated = Object.assign(new Mission(), mission, { status, returnedTime });
     this.updateMission(updated);
     const currentList = this.missionList.getValue();
     if (Array.isArray(currentList)) {
@@ -206,6 +224,9 @@ export class MissionService {
       mission.departureTime = departureTime;
       mission.shuttle = formData.shuttle;
       mission.status = this.resolveMissionStatus(formData, departureTime, existing);
+      mission.returnedTime = mission.status.toLowerCase() === 'returned' && existing
+        ? existing.returnedTime
+        : null;
       mission.editcounter = 0;
       mission.delayed = false;
     return mission;
