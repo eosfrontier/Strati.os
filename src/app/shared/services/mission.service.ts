@@ -223,6 +223,9 @@ export class MissionService {
       mission.authorisedby = formData.authorisedby;
       mission.departureTime = departureTime;
       mission.shuttle = formData.shuttle;
+      const isShuttle = this.isShuttleTravelMethod(formData.shuttle);
+      mission.pilot1 = isShuttle && typeof formData.pilot1 === 'string' ? formData.pilot1.trim() : '';
+      mission.pilot2 = isShuttle && typeof formData.pilot2 === 'string' ? formData.pilot2.trim() : '';
       mission.status = this.resolveMissionStatus(formData, departureTime, existing);
       mission.returnedTime = mission.status.toLowerCase() === 'returned' && existing
         ? existing.returnedTime

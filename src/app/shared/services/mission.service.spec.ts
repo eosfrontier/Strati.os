@@ -389,4 +389,42 @@ describe('Service: MissionService', () => {
     expect(service.isReturnedMoreThanOneHourAgo(returnedWithoutTimestamp, now)).toBeFalsy();
     expect(service.isReturnedMoreThanOneHourAgo(departedOldTimestamp, now)).toBeFalsy();
   });
+
+  it('should save pilot1 and pilot2 only for shuttle travel methods', () => {
+    const shuttleMission = service.convertFormDataToMission({
+      priority: 2,
+      icdate: '18.05.240NT',
+      departureTime: '11:00',
+      colorcode: 'blue',
+      title: 'Shuttle Run',
+      type: 'Transport',
+      goal: 'Deliver cargo',
+      authorised: true,
+      authorisedby: 'Cmdr',
+      shuttle: 'Ambrotos',
+      pilot1: '  Alice Native  ',
+      pilot2: 'Bob Implant',
+      xo: 'Lead'
+    });
+    expect(shuttleMission.pilot1).toEqual('Alice Native');
+    expect(shuttleMission.pilot2).toEqual('Bob Implant');
+
+    const walkMission = service.convertFormDataToMission({
+      priority: 2,
+      icdate: '18.05.240NT',
+      departureTime: '11:00',
+      colorcode: 'blue',
+      title: 'Foot Patrol',
+      type: 'Patrol',
+      goal: 'Walk perimeter',
+      authorised: true,
+      authorisedby: 'Cmdr',
+      shuttle: 'Walking',
+      pilot1: 'Alice Native',
+      pilot2: 'Bob Implant',
+      xo: 'Lead'
+    });
+    expect(walkMission.pilot1).toEqual('');
+    expect(walkMission.pilot2).toEqual('');
+  });
 });

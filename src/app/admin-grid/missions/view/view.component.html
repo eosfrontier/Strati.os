@@ -21,6 +21,9 @@
       <div class="missions__row__block shuttle-col">
         <span class="desc">Travel method:</span>
         <br />{{ mission.shuttle || 'none' }}
+        <ng-container *ngIf="getPilotsDisplay(mission) as pilots">
+          <br /><span class="desc">Pilots:</span> {{ pilots }}
+        </ng-container>
       </div>
 
       <div class="missions__row__block" style="text-align: right;">

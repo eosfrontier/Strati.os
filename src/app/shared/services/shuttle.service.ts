@@ -106,6 +106,34 @@ export class ShuttleService {
     );
   }
 
+  public getRequiredSkillNames(shuttle: Pick<Shuttle, 'required_skill' | 'required_skill_id'>): Observable<string[]> {
+    if (!shuttle) {
+      return of([]);
+    }
+    const rawSkill = typeof shuttle.required_skill === 'string' ? shuttle.required_skill.trim() : '';
+    const numericFromSkill = this.parseNumericIdList(rawSkill);
+    if (rawSkill && numericFromSkill.length === 0) {
+      // Split only on commas/semicolons so bilingual skill names like "Balance / Vliegbrevet" stay intact.
+      const names = rawSkill
+        .split(/[,;]+/)
+        .map(part => part.trim())
+        .filter(part => Boolean(part) && part.toLowerCase() !== 'none');
+      return of(names);
+    }
+
+    const ids = numericFromSkill.length > 0
+      ? numericFromSkill
+      : this.parseNumericIdList(shuttle.required_skill_id);
+    if (ids.length === 0) {
+      return of([]);
+    }
+    return forkJoin(
+      ids.map(id => this.getSkillNameById(id).pipe(catchError(() => of(null))))
+    ).pipe(
+      map(names => names.filter((name): name is string => Boolean(name)))
+    );
+  }
+
   public convertFormDataToShuttle(
     formData: any,
     existing?: Shuttle,

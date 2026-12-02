@@ -427,4 +427,30 @@ describe('Service: ShuttleService', () => {
     expect(service.formatShuttleOptionLabel(repairs)).toEqual('Weasel (Scout - Capacity 2) [Undergoing repairs]');
     expect(service.formatShuttleOptionLabel(destroyed)).toEqual('Icarus (Capacity 4) [Destroyed]');
   });
+
+  it('should resolve required skill names without splitting slash-separated bilingual names', () => {
+    httpMock.expectOne(environment.SHUTTLE.API_URL).flush('[]');
+
+    let bilingual: string[];
+    service.getRequiredSkillNames({ required_skill: 'Balance / Vliegbrevet', required_skill_id: '31152' })
+      .subscribe(res => bilingual = res);
+    expect(bilingual).toEqual(['Balance / Vliegbrevet']);
+
+    let multi: string[];
+    service.getRequiredSkillNames({ required_skill: 'Vliegbrevet, Dynamic Entry' })
+      .subscribe(res => multi = res);
+    expect(multi).toEqual(['Vliegbrevet', 'Dynamic Entry']);
+
+    let none: string[];
+    service.getRequiredSkillNames({ required_skill: 'None', required_skill_id: '0' })
+      .subscribe(res => none = res);
+    expect(none).toEqual([]);
+
+    let fromId: string[];
+    service.getRequiredSkillNames({ required_skill: '', required_skill_id: '31152' })
+      .subscribe(res => fromId = res);
+    const req = httpMock.expectOne(r => r.url === environment.SKILL.API_URL && r.headers.get('skill_id') === '31152');
+    req.flush({ id: 31152, name: 'Balance / Vliegbrevet' });
+    expect(fromId).toEqual(['Balance / Vliegbrevet']);
+  });
 });

@@ -50,6 +50,16 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     return this.missionService.getDisplayStatus(mission);
   }
 
+  getPilotsDisplay(mission: Mission): string {
+    if (!mission) {
+      return '';
+    }
+    return [mission.pilot1, mission.pilot2]
+      .map(p => (p || '').trim())
+      .filter(Boolean)
+      .join(', ');
+  }
+
   isStatusReadyToDepart(mission: Mission): boolean {
     return this.getDisplayStatus(mission).toLowerCase().indexOf('ready to depart') === 0;
   }

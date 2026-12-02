@@ -176,4 +176,63 @@ describe('MissionsAddComponent', () => {
     expect(component.xo.value).toEqual('Custom External Leader');
     expect(component.missionForm.controls.authorisedby.value).toEqual('Ad-hoc Officer');
   });
+
+  it('should hide pilot fields until a shuttle is selected and list only qualified pilots (skills or implants)', () => {
+    const shuttleService = TestBed.inject(ShuttleService);
+    shuttleService.shuttleList.next([
+      {
+        id: '5', name: 'Ambrotos', serial_number: 'AS-1498', class: 'Ammasarius',
+        type: 'Personnel Carrier', capacity: '16', status_name: 'Ready', state: 'Fully operational',
+        required_skill: 'Balance / Vliegbrevet', required_skill_id: '31152'
+      }
+    ]);
+    fixture.detectChanges();
+
+    httpMock.expectOne(environment.EVENT_PLAYERS.API_URL).flush([
+      { characterID: '1', character_name: 'Alice Pilot', sheet_status: 'active' },
+      { characterID: '2', character_name: 'Bob Implant', sheet_status: 'active' },
+      { characterID: '3', character_name: 'Cara Grunt', sheet_status: 'active' }
+    ]);
+
+    // Hidden for none / Walking / Portal
+    expect(fixture.nativeElement.querySelector('select#pilot1')).toBeNull();
+    expect(fixture.nativeElement.querySelector('select#pilot2')).toBeNull();
+    component.shuttle.setValue('Walking');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select#pilot1')).toBeNull();
+
+    // Selecting a shuttle reveals Pilot 1 & Pilot 2 and checks character skills/implants
+    component.shuttle.setValue('Ambrotos');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select#pilot1')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('select#pilot2')).toBeTruthy();
+
+    httpMock.expectOne(r => r.url === environment.CHAR_SKILLS.API_URL && r.headers.get('id') === '1').flush([
+      { name: 'piloting', level: 2, specialty: false, sub_skills: [{ name: 'Balance / Vliegbrevet', level: 1 }] }
+    ]);
+    httpMock.expectOne(r => r.url === environment.CHAR_SKILLS.API_URL && r.headers.get('id') === '2').flush([
+      {
+        name: 'piloting', level: 0, specialty: false,
+        sub_skills: [{ name: 'Balance / Vliegbrevet', level: 1, source: 'cybernetic' }]
+      }
+    ]);
+    httpMock.expectOne(r => r.url === environment.CHAR_SKILLS.API_URL && r.headers.get('id') === '3').flush([]);
+    fixture.detectChanges();
+
+    const pilot1Opts: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('select#pilot1 option'));
+    expect(pilot1Opts.map(o => o.value)).toEqual(['', 'Alice Pilot', 'Bob Implant']);
+    expect(pilot1Opts[2].textContent.trim()).toEqual('Bob Implant (implant)');
+
+    component.pilot1.setValue('Alice Pilot');
+    fixture.detectChanges();
+    const pilot2Alice: HTMLOptionElement = fixture.nativeElement.querySelector('select#pilot2 option[value="Alice Pilot"]');
+    expect(pilot2Alice.disabled).toBeTruthy();
+
+    // Switching back to Portal hides and clears pilots
+    component.shuttle.setValue('Portal');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select#pilot1')).toBeNull();
+    expect(component.pilot1.value).toEqual('');
+    expect(component.pilot2.value).toEqual('');
+  });
 });

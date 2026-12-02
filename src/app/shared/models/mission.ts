@@ -12,6 +12,8 @@ export class Mission {
     xo?: string;
     icdate: string; // string? Yup. In-game date.
     shuttle: string;
+    pilot1?: string;
+    pilot2?: string;
     status?: string;
     departureTime?: Date;
     returnedTime?: Date;

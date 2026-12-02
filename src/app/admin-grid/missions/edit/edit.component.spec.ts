@@ -193,4 +193,45 @@ describe('MissionsEditComponent', () => {
     expect(component.xo.value).toEqual('Unlisted Commander');
     expect(component.missionForm.controls.authorisedby.value).toEqual('Visiting Admiral');
   });
+
+  it('should show and populate qualified pilots when editing a shuttle mission and hide on non-shuttle travel', () => {
+    const shuttleService = TestBed.inject(ShuttleService);
+    shuttleService.shuttleList.next([
+      {
+        id: '3', name: 'Mouse', serial_number: 'MS-1', class: 'AM-50',
+        type: 'Scout', capacity: '2', status_name: 'Ready', state: 'Fully operational',
+        required_skill: 'Dynamic Entry', required_skill_id: '31162'
+      }
+    ]);
+    const existing = buildMission('18.05.240NT');
+    existing.shuttle = 'Mouse';
+    existing.pilot1 = 'Alice Pilot';
+    existing.pilot2 = 'Offline Reserve';
+    missionService.selectMission(existing);
+
+    fixture = TestBed.createComponent(MissionsEditComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    httpMock.expectOne(environment.EVENT_PLAYERS.API_URL).flush([
+      { characterID: '1', character_name: 'Alice Pilot', sheet_status: 'active' },
+      { characterID: '2', character_name: 'No Skill', sheet_status: 'active' }
+    ]);
+    httpMock.expectOne(r => r.url === environment.CHAR_SKILLS.API_URL && r.headers.get('id') === '1').flush([
+      { name: 'tactics', level: 2, specialty: false, sub_skills: [{ name: 'Dynamic Entry', level: 2 }] }
+    ]);
+    httpMock.expectOne(r => r.url === environment.CHAR_SKILLS.API_URL && r.headers.get('id') === '2').flush([]);
+    fixture.detectChanges();
+
+    expect(component.pilot1.value).toEqual('Alice Pilot');
+    expect(component.pilot2.value).toEqual('Offline Reserve');
+    const pilot2Opts: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('select#pilot2 option'));
+    expect(pilot2Opts.map(o => o.value)).toEqual(['', 'Offline Reserve', 'Alice Pilot']);
+
+    component.shuttle.setValue('Walking');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('select#pilot1')).toBeNull();
+    expect(component.pilot1.value).toEqual('');
+    expect(component.pilot2.value).toEqual('');
+  });
 });
