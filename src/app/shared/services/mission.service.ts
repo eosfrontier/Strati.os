@@ -197,6 +197,7 @@ export class MissionService {
       mission.type = formData.type;
       mission.goal = formData.goal;
       mission.title = formData.title;
+      mission.iccMissionCode = typeof formData.iccMissionCode === 'string' ? formData.iccMissionCode.trim() : '';
       mission.xo = formData.xo;
       mission.icdate = icdate;
       mission.colorcode = formData.colorcode;

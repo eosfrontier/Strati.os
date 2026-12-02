@@ -6,6 +6,7 @@ export class Mission {
     goal: string;
     colorcode: string;
     title: string;
+    iccMissionCode?: string;
     authorised: boolean;
     authorisedby: string;
     xo?: string;

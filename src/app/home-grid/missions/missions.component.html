@@ -4,6 +4,7 @@
         <div class="missions__rows">
             <fa-icon [icon]="faChevronDown"></fa-icon>&nbsp;&nbsp;Title
         </div>
+        <div class="missions__rows no-mobile icc-code">ICC Code</div>
         <div class="missions__rows no-mobile">Type</div>
         <div class="missions__rows no-mobile">CO</div>
         <div class="missions__rows no-mobile">Approved?</div>
@@ -18,6 +19,7 @@
         <div class="missions__rows">
             <div class="status-ball"></div>&nbsp;{{ mission.title }}
         </div>
+        <div class="missions__rows no-mobile icc-code">{{ mission.iccMissionCode || '-' }}</div>
         <div class="missions__rows no-mobile">{{ mission.type }}</div>
         <div class="missions__rows no-mobile">{{ mission.xo }}</div>
         <div class="missions__rows no-mobile">
