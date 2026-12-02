@@ -15,59 +15,60 @@
   </div>
 
 
-  <div class="form__item">
-    <label for="icdate">IC Date</label>
-    <div class="form__input" [ngClass]="fieldCss(icdate)">
-      <input type="text" formControlName="icdate" id="icdate" name="icdate" placeholder="DD.MM.240NT" />
+  <div class="form__row">
+    <div class="form__item">
+      <label for="icdate">IC Date</label>
+      <div class="form__input" [ngClass]="fieldCss(icdate)">
+        <input type="text" formControlName="icdate" id="icdate" name="icdate" placeholder="DD.MM.240NT" />
+      </div>
+      <app-form-error-field [displayError]="isValid(icdate)" errorMsg='This is not a valid IC date (e.g. 18.05.240NT).'>
+      </app-form-error-field>
     </div>
-    <app-form-error-field [displayError]="isValid(icdate)" errorMsg='This is not a valid IC date (e.g. 18.05.240NT).'>
-    </app-form-error-field>
+
+    <div class="form__item">
+      <label for="departureTime">Departure time</label>
+      <div class="form__input" [ngClass]="fieldCss(departureTime)">
+        <input type="time" formControlName="departureTime" id="departureTime" name="departureTime" />
+      </div>
+      <app-form-error-field [displayError]="isValid(departureTime)" errorMsg='This is not a valid time.'>
+      </app-form-error-field>
+    </div>
   </div>
 
 
-  <div class="form__item">
-    <label for="departureTime">Departure time</label>
-    <div class="form__input" [ngClass]="fieldCss(departureTime)">
-      <input type="time" formControlName="departureTime" id="departureTime" name="departureTime" />
+  <div class="form__row">
+    <div class="form__item form__item--compact">
+      <label for="priority">Priority</label>
+      <div class="form__input" [ngClass]="fieldCss(priority)">
+        <input type="number" formControlName="priority" id="priority" name="priority" min="0" max="9"
+          onkeypress="return event.charCode >= 48 && event.charCode <= 57" pattern="[0-9]*" inputmode="numeric" />
+      </div>
+      <app-form-error-field [displayError]="isValid(priority)"
+        errorMsg='he priority is invalid/missing It can be a number from 0 to 9.'></app-form-error-field>
     </div>
-    <app-form-error-field [displayError]="isValid(departureTime)" errorMsg='This is not a valid time.'>
-    </app-form-error-field>
-  </div>
 
-
-  <div class="form__item">
-    <label for="priority">Priority</label>
-    <div class="form__input" [ngClass]="fieldCss(priority)">
-      <input type="number" formControlName="priority" id="priority" name="priority" min="0" max="9"
-        onkeypress="return event.charCode >= 48 && event.charCode <= 57" pattern="[0-9]*" inputmode="numeric" />
+    <div class="form__item">
+      <label for="type">Mission type</label>
+      <div class="form__input" [ngClass]="fieldCss(type)">
+        <input type="text" formControlName="type" id="type" name="type" placeholder="Combat" />
+      </div>
+      <app-form-error-field [displayError]="isValid(type)"
+        errorMsg='What kind of mission will this be? Or are you planning to send soldiers to do xeno-archeology?'>
+      </app-form-error-field>
     </div>
-    <app-form-error-field [displayError]="isValid(priority)"
-      errorMsg='he priority is invalid/missing It can be a number from 0 to 9.'></app-form-error-field>
-  </div>
 
-
-  <div class="form__item">
-    <label for="type">Mission type</label>
-    <div class="form__input" [ngClass]="fieldCss(type)">
-      <input type="text" formControlName="type" id="type" name="type" placeholder="Combat" />
-    </div>
-    <app-form-error-field [displayError]="isValid(type)"
-      errorMsg='What kind of mission will this be? Or are you planning to send soldiers to do xeno-archeology?'>
-    </app-form-error-field>
-  </div>
-
-
-  <div class="form__item">
-    <label for="colorcode">Colour Code</label>
-    <div class="form__input">
-      <select name="colorcode" id="colorcode" formControlName="colorcode">
-        <option value="gray" selected="selected">None</option>
-        <option value="green">Green</option>
-        <option value="blue">Blue</option>
-        <option value="yellow">Yellow</option>
-        <option value="orange">Orange</option>
-        <option value="red">Red</option>
-      </select>
+    <div class="form__item">
+      <label for="colorcode">Colour Code</label>
+      <div class="form__input">
+        <select name="colorcode" id="colorcode" formControlName="colorcode">
+          <option value="gray" selected="selected">None</option>
+          <option value="green">Green</option>
+          <option value="blue">Blue</option>
+          <option value="yellow">Yellow</option>
+          <option value="orange">Orange</option>
+          <option value="red">Red</option>
+        </select>
+      </div>
     </div>
   </div>
 
@@ -96,18 +97,19 @@
   </div>
 
 
-  <div class="form__item">
-    <label for="authorised">Authorised?</label>
-    <input formControlName="authorised" id="authorised" name="authorised" type="checkbox" value="authorised" />
-    <div class="form__checkbox"></div>
-  </div>
+  <div class="form__row">
+    <div class="form__item form__item--checkbox">
+      <label for="authorised">Authorised?</label>
+      <input formControlName="authorised" id="authorised" name="authorised" type="checkbox" value="authorised" />
+      <div class="form__checkbox"></div>
+    </div>
 
-
-  <div class="form__item">
-    <label for="authorisedby">Authorised by</label>
-    <div class="form__input">
-      <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby"
-        list="event-player-suggestions" placeholder="" />
+    <div class="form__item">
+      <label for="authorisedby">Authorised by</label>
+      <div class="form__input">
+        <input type="text" formControlName="authorisedby" id="authorisedby" name="authorisedby"
+          list="event-player-suggestions" placeholder="" />
+      </div>
     </div>
   </div>
 

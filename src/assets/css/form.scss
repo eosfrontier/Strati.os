@@ -21,6 +21,51 @@ input, textarea, select {
         width: 100%;
     }
 
+    &__row {
+        align-items: flex-start;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0 1.5rem;
+        width: 100%;
+
+        .form__item {
+            flex: 1 1 14rem;
+            min-width: 0;
+
+            &--compact {
+                flex: 1 1 10rem;
+                max-width: 14rem;
+            }
+
+            &--checkbox {
+                flex: 0 0 auto;
+                min-width: 12rem;
+
+                input[type='checkbox'] {
+                    align-self: flex-start;
+                    height: 2rem;
+                    margin-top: 1.2rem;
+                    width: 2rem;
+                }
+            }
+        }
+
+        .form__input {
+            justify-content: center;
+            min-height: 4.4rem;
+        }
+
+        @media (max-width: 520px) {
+            .form__item,
+            .form__item--compact,
+            .form__item--checkbox {
+                flex: 1 1 100%;
+                max-width: none;
+            }
+        }
+    }
+
     &__item {
         display: flex;
         flex: 1;
