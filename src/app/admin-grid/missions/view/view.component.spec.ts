@@ -75,7 +75,7 @@ describe('MissionsViewComponent', () => {
 
   it('should display missions sorted by IC date then departure time with ICC code, travel method, and status shown', () => {
     const early = createMission('Same Day Early', '18.05.240NT', 9, 30, 5, 'Louisa', 'Planned (time updated)');
-    early.iccMissionCode = 'ICC-240-09';
+    early.iccMissionCode = 'M09';
     missionService.missionList.next([
       createMission('Later Day', '19.05.240NT', 8, 0, 0, 'Portal', 'Planned'),
       createMission('Same Day Late', '18.05.240NT', 15, 0, 1, undefined, ''),
@@ -88,7 +88,7 @@ describe('MissionsViewComponent', () => {
     expect(rows.length).toEqual(3);
     expect(rows[0].textContent).toContain('Same Day Early');
     expect(rows[0].querySelector('.icc-code-col').textContent).toContain('ICC Mission Code:');
-    expect(rows[0].querySelector('.icc-code-col').textContent).toContain('ICC-240-09');
+    expect(rows[0].querySelector('.icc-code-col').textContent).toContain('M09');
     expect(rows[0].textContent).toContain('18.05.240NT');
     expect(rows[0].textContent).toContain('09:30');
     expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Travel method:');

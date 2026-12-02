@@ -82,12 +82,16 @@ describe('MissionsAddComponent', () => {
     component.icdate.setValue('5.5.240nt');
     expect(component.missionForm.valid).toBeTruthy();
 
-    component.iccMissionCode.setValue(' ICC-240-01 ');
+    component.iccMissionCode.setValue('ABCD');
+    expect(component.iccMissionCode.valid).toBeFalsy();
+    component.iccMissionCode.setValue('A01');
+    expect(component.missionForm.valid).toBeTruthy();
+
     component.submitMission();
     expect(missionService.createNewMission).toHaveBeenCalled();
     const submitted = (missionService.createNewMission as jasmine.Spy).calls.mostRecent().args[0];
     expect(submitted.icdate).toEqual('05.05.240NT');
-    expect(submitted.iccMissionCode).toEqual('ICC-240-01');
+    expect(submitted.iccMissionCode).toEqual('A01');
   });
 
   it('should label the field Travel method, format shuttles, and disable only non-flyable conditions', () => {

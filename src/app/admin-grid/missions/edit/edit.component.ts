@@ -104,7 +104,7 @@ export class MissionsEditComponent implements OnInit, OnDestroy {
       departureTime: new FormControl(newDeparture, [Validators.required]),
       colorcode: new FormControl(this.currentMission.colorcode),
       title: new FormControl(this.currentMission.title, [Validators.required]),
-      iccMissionCode: new FormControl(this.currentMission.iccMissionCode || ''),
+      iccMissionCode: new FormControl(this.currentMission.iccMissionCode || '', [Validators.maxLength(3)]),
       type: new FormControl(this.currentMission.type, [Validators.required, Validators.maxLength(32)]),
       goal: new FormControl(this.currentMission.goal, [Validators.required, Validators.maxLength(200)]),
       authorised: new FormControl(this.currentMission.authorised),

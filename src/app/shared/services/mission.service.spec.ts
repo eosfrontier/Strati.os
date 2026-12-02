@@ -58,7 +58,7 @@ describe('Service: MissionService', () => {
       departureTime: '14:30',
       colorcode: 'blue',
       title: 'Operation Skyjack',
-      iccMissionCode: '  ICC-240-07  ',
+      iccMissionCode: '  A07  ',
       type: 'Combat',
       goal: 'Secure ridge',
       authorised: true,
@@ -68,7 +68,7 @@ describe('Service: MissionService', () => {
     });
 
     expect(mission.icdate).toEqual('05.05.240NT');
-    expect(mission.iccMissionCode).toEqual('ICC-240-07');
+    expect(mission.iccMissionCode).toEqual('A07');
     expect(mission.departureTime.getHours()).toEqual(14);
     expect(mission.departureTime.getMinutes()).toEqual(30);
   });

@@ -93,7 +93,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
       departureTime: new FormControl('00:00', [Validators.required]),
       colorcode: new FormControl('gray'),
       title: new FormControl('', [Validators.required]),
-      iccMissionCode: new FormControl(''),
+      iccMissionCode: new FormControl('', [Validators.maxLength(3)]),
       type: new FormControl('', [Validators.required, Validators.maxLength(32)]),
       goal: new FormControl('', [Validators.required, Validators.maxLength(200)]),
       authorised: new FormControl(false),

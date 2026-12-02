@@ -5,21 +5,24 @@
   </div>
 
 
-  <div class="form__item">
-    <label for="title">Title</label>
-    <div class="form__input" [ngClass]="fieldCss(title)">
-      <input type="text" formControlName="title" id="title" name="title" placeholder="Operation Skyjack" />
+  <div class="form__row">
+    <div class="form__item form__item--wide">
+      <label for="title">Title</label>
+      <div class="form__input" [ngClass]="fieldCss(title)">
+        <input type="text" formControlName="title" id="title" name="title" placeholder="Operation Skyjack" />
+      </div>
+      <app-form-error-field [displayError]="isValid(title)" errorMsg='Title is missing. Imagine if someone dies on "operation Untitled". What will you
+            tell their parents?'></app-form-error-field>
     </div>
-    <app-form-error-field [displayError]="isValid(title)" errorMsg='Title is missing. Imagine if someone dies on "operation Untitled". What will you
-          tell their parents?'></app-form-error-field>
-  </div>
 
-
-  <div class="form__item">
-    <label for="iccMissionCode">ICC Mission Code</label>
-    <div class="form__input">
-      <input type="text" formControlName="iccMissionCode" id="iccMissionCode" name="iccMissionCode"
-        placeholder="Optional" />
+    <div class="form__item form__item--code">
+      <label for="iccMissionCode">ICC Mission Code</label>
+      <div class="form__input" [ngClass]="fieldCss(iccMissionCode)">
+        <input type="text" formControlName="iccMissionCode" id="iccMissionCode" name="iccMissionCode"
+          maxlength="3" placeholder="Optional" />
+      </div>
+      <app-form-error-field [displayError]="isValid(iccMissionCode)"
+        errorMsg='Max 3 characters.'></app-form-error-field>
     </div>
   </div>
 

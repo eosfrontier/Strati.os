@@ -93,24 +93,27 @@ describe('MissionsEditComponent', () => {
     const existing = buildMission('18.05.240NT');
     existing.authorised = true;
     existing.status = 'Planned';
-    existing.iccMissionCode = 'ICC-240-02';
+    existing.iccMissionCode = 'B02';
     missionService.selectMission(existing);
 
     fixture = TestBed.createComponent(MissionsEditComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
 
-    expect(component.iccMissionCode.value).toEqual('ICC-240-02');
+    expect(component.iccMissionCode.value).toEqual('B02');
+
+    component.iccMissionCode.setValue('WXYZ');
+    expect(component.iccMissionCode.valid).toBeFalsy();
 
     spyOn(missionService, 'updateMission');
     component.departureTime.setValue('12:00');
-    component.iccMissionCode.setValue('ICC-240-05');
+    component.iccMissionCode.setValue('C05');
     component.submitMission();
 
     expect(missionService.updateMission).toHaveBeenCalled();
     const updated = (missionService.updateMission as jasmine.Spy).calls.mostRecent().args[0];
     expect(updated.status).toEqual('Planned (time updated)');
-    expect(updated.iccMissionCode).toEqual('ICC-240-05');
+    expect(updated.iccMissionCode).toEqual('C05');
   });
 
   it('should display shuttle type and capacity and disable non-flyable conditions in the Travel method dropdown', () => {

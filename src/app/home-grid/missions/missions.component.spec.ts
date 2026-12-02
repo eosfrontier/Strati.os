@@ -119,7 +119,7 @@ describe('MissionsComponent', () => {
   it('should display mission statuses, ICC mission codes, and status accent classes on the summary screen', () => {
     const boarding = createMission('Boarding', '18.05.240NT', 9, 0, 1);
     boarding.status = 'Ready to Depart - Go to Shuttlebay';
-    boarding.iccMissionCode = 'ICC-240-12';
+    boarding.iccMissionCode = 'K12';
     const timeChanged = createMission('Rescheduled', '18.05.240NT', 10, 0, 1);
     timeChanged.status = 'Planned (time updated)';
     const legacyApproved = createMission('Legacy', '18.05.240NT', 11, 0, 1);
@@ -132,7 +132,7 @@ describe('MissionsComponent', () => {
     const iccCells: HTMLElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('.missions__entry .icc-code')
     );
-    expect(iccCells.map(c => c.textContent.trim())).toEqual(['ICC-240-12', '-', '-']);
+    expect(iccCells.map(c => c.textContent.trim())).toEqual(['K12', '-', '-']);
 
     const statusCells: HTMLElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('.missions__entry .mission-status')

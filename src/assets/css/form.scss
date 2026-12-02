@@ -33,9 +33,18 @@ input, textarea, select {
             flex: 1 1 14rem;
             min-width: 0;
 
+            &--wide {
+                flex: 2 1 24rem;
+            }
+
             &--compact {
                 flex: 1 1 10rem;
                 max-width: 14rem;
+            }
+
+            &--code {
+                flex: 0 0 16rem;
+                max-width: 16rem;
             }
 
             &--checkbox {
@@ -58,7 +67,9 @@ input, textarea, select {
 
         @media (max-width: 520px) {
             .form__item,
+            .form__item--wide,
             .form__item--compact,
+            .form__item--code,
             .form__item--checkbox {
                 flex: 1 1 100%;
                 max-width: none;

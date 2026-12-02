@@ -93,7 +93,11 @@
         &.text-right {
             text-align: right;
         }
-        &.ic-date, &.departure-time, &.icc-code {
+        &.ic-date, &.departure-time {
+            white-space: nowrap;
+        }
+        &.icc-code {
+            flex: 0.5;
             white-space: nowrap;
         }
         &.mission-status {
