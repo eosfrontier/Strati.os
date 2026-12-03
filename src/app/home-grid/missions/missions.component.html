@@ -27,7 +27,7 @@
             <ng-container *ngIf="mission.authorised">YES</ng-container>
             <ng-container *ngIf="!mission.authorised">NO</ng-container>
         </div>
-        <div class="missions__rows no-mobile">{{ mission.shuttle }}</div>
+        <div class="missions__rows no-mobile">{{ getTravelMethodDisplay(mission) }}</div>
         <div class="missions__rows mission-status" [ngClass]="getStatusClass(mission)">{{ getDisplayStatus(mission) || '-' }}</div>
         <div class="missions__rows text-right ic-date">
             <ng-container *ngIf="mission.icdate; else noDate">

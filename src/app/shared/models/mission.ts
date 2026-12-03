@@ -1,3 +1,9 @@
+export interface MissionShuttleAssignment {
+    shuttle: string;
+    pilot1?: string;
+    pilot2?: string;
+}
+
 export class Mission {
     _id: string;
     priority: number;
@@ -14,6 +20,7 @@ export class Mission {
     shuttle: string;
     pilot1?: string;
     pilot2?: string;
+    shuttles?: MissionShuttleAssignment[];
     status?: string;
     departureTime?: Date;
     returnedTime?: Date;

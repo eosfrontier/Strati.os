@@ -108,10 +108,14 @@ describe('ShuttleStatusComponent', () => {
     const activeMission = new Mission();
     activeMission._id = 'm1';
     activeMission.title = 'Recon';
-    activeMission.shuttle = 'Najat';
+    activeMission.shuttle = 'Najat, Mouse';
     activeMission.status = 'Departed';
     activeMission.pilot1 = 'Alice Pilot';
     activeMission.pilot2 = 'Bob Implant';
+    activeMission.shuttles = [
+      { shuttle: 'Najat', pilot1: 'Alice Pilot', pilot2: 'Bob Implant' },
+      { shuttle: 'Mouse', pilot1: 'Cara Scout', pilot2: '' }
+    ];
     activeMission.icdate = '18.05.240NT';
     activeMission.departureTime = new Date(2026, 10, 22, 10, 0, 0, 0);
     activeMission.priority = 1;
@@ -123,6 +127,10 @@ describe('ShuttleStatusComponent', () => {
         state: 'Fully operational', assigned_to_id: '42', assigned_to_name: 'Alice Pilot'
       }),
       buildShuttle({
+        id: '3', name: 'Mouse', base: 'Bastion', status_name: 'On Mission',
+        state: 'Fully operational', assigned_to_id: '77', assigned_to_name: 'Cara Scout'
+      }),
+      buildShuttle({
         id: '2', name: 'Ambrotos', base: 'Bastion', status_name: 'Ready',
         state: 'Fully operational', assigned_to_name: null
       })
@@ -130,7 +138,7 @@ describe('ShuttleStatusComponent', () => {
     fixture.detectChanges();
 
     const assignedCells: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('.shuttle-assigned'));
-    expect(assignedCells.map(c => c.textContent.trim())).toEqual(['-', 'Alice Pilot, Bob Implant']);
+    expect(assignedCells.map(c => c.textContent.trim())).toEqual(['-', 'Cara Scout', 'Alice Pilot, Bob Implant']);
   });
 
   it('should poll ShuttleService every 5 seconds and stop polling on destroy', fakeAsync(() => {

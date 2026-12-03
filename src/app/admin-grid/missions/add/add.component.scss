@@ -28,3 +28,35 @@ option {
         color: #ff922b;
     }
 }
+
+.extra-shuttle {
+    border-left: 2px solid rgba(5, 173, 237, 0.4);
+    margin-bottom: 1rem;
+    padding-left: 1.2rem;
+
+    &__select-row {
+        align-items: stretch;
+        display: flex;
+        gap: 1rem;
+
+        .form__input {
+            flex: 1;
+        }
+    }
+}
+
+.btn--remove-shuttle {
+    font-size: 1.4rem;
+    margin-top: 0;
+    padding: 0 1.6rem;
+}
+
+.add-shuttle-bar {
+    margin-bottom: 1.5rem;
+}
+
+.btn--add-shuttle {
+    font-size: 1.2rem;
+    margin-top: 0;
+    padding: 0.8rem 1.6rem;
+}

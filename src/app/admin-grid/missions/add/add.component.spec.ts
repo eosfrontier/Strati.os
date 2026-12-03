@@ -1,6 +1,7 @@
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ReactiveFormsModule } from '@angular/forms';
+import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { OrderModule } from 'ngx-order-pipe';
 import { MissionsAddComponent } from './add.component';
 import { FormErrorFieldComponent } from '../../../shared/components/form-error-field/form-error-field.component';
@@ -19,7 +20,7 @@ describe('MissionsAddComponent', () => {
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, ReactiveFormsModule, OrderModule],
+      imports: [HttpClientTestingModule, ReactiveFormsModule, FontAwesomeModule, OrderModule],
       declarations: [MissionsAddComponent, FormErrorFieldComponent]
     }).compileComponents();
   }));
@@ -243,5 +244,106 @@ describe('MissionsAddComponent', () => {
     expect(fixture.nativeElement.querySelector('select#pilot1')).toBeNull();
     expect(component.pilot1.value).toEqual('');
     expect(component.pilot2.value).toEqual('');
+  });
+
+  it('should allow dynamically adding and removing extra shuttles with their own qualified pilot dropdowns', () => {
+    const shuttleService = TestBed.inject(ShuttleService);
+    shuttleService.shuttleList.next([
+      {
+        id: '5', name: 'Ambrotos', serial_number: 'AS-1498', class: 'Ammasarius',
+        type: 'Personnel Carrier', capacity: '16', status_name: 'Ready', state: 'Fully operational',
+        required_skill: 'Balance / Vliegbrevet', required_skill_id: '31152'
+      },
+      {
+        id: '3', name: 'Mouse', serial_number: 'MS-1', class: 'AM-50',
+        type: 'Scout', capacity: '2', status_name: 'Ready', state: 'Fully operational',
+        required_skill: 'Dynamic Entry', required_skill_id: '31162'
+      }
+    ]);
+    fixture.detectChanges();
+
+    httpMock.expectOne(environment.EVENT_PLAYERS.API_URL).flush([
+      { characterID: '1', character_name: 'Alice Pilot', sheet_status: 'active' },
+      { characterID: '2', character_name: 'Bob Scout', sheet_status: 'active' }
+    ]);
+
+    // + Add Shuttle button hidden before selecting a shuttle
+    expect(fixture.nativeElement.querySelector('.btn--add-shuttle')).toBeNull();
+
+    component.shuttle.setValue('Ambrotos');
+    fixture.detectChanges();
+    httpMock.expectOne(r => r.url === environment.CHAR_SKILLS.API_URL && r.headers.get('id') === '1').flush([
+      {
+        name: 'piloting', level: 2, specialty: false,
+        sub_skills: [
+          { name: 'Balance / Vliegbrevet', level: 1 },
+          { name: 'Dynamic Entry', level: 2 }
+        ]
+      }
+    ]);
+    httpMock.expectOne(r => r.url === environment.CHAR_SKILLS.API_URL && r.headers.get('id') === '2').flush([
+      { name: 'tactics', level: 2, specialty: false, sub_skills: [{ name: 'Dynamic Entry', level: 2 }] }
+    ]);
+    fixture.detectChanges();
+    component.pilot1.setValue('Alice Pilot');
+
+    // Click + button to add blank Shuttle 2 row with trash button
+    const addBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.btn--add-shuttle');
+    expect(addBtn).toBeTruthy();
+    addBtn.click();
+    fixture.detectChanges();
+
+    expect(component.extraShuttles.length).toEqual(1);
+    expect(fixture.nativeElement.querySelector('select#extra-shuttle-0')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('select#extra-pilot1-0')).toBeNull();
+    const ambrotosOptInExtra: HTMLOptionElement = fixture.nativeElement.querySelector(
+      'select#extra-shuttle-0 option[value="Ambrotos"]'
+    );
+    expect(ambrotosOptInExtra.disabled).toBeTruthy();
+
+    // Trash button removes blank row cleanly
+    const removeBtn: HTMLButtonElement = fixture.nativeElement.querySelector('.btn--remove-shuttle');
+    expect(removeBtn).toBeTruthy();
+    removeBtn.click();
+    fixture.detectChanges();
+    expect(component.extraShuttles.length).toEqual(0);
+
+    // Add again and select Mouse -> loads its own pilot dropdowns with Alice disabled (already on Ambrotos)
+    addBtn.click();
+    fixture.detectChanges();
+    component.extraShuttles.at(0).get('shuttle').setValue('Mouse');
+    fixture.detectChanges();
+
+    const extraPilot1Opts: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#extra-pilot1-0 option')
+    );
+    expect(extraPilot1Opts.map(o => o.value)).toEqual(['', 'Alice Pilot', 'Bob Scout']);
+    expect(extraPilot1Opts[1].disabled).toBeTruthy();
+    expect(extraPilot1Opts[2].disabled).toBeFalsy();
+
+    component.extraShuttles.at(0).get('pilot1').setValue('Bob Scout');
+    component.missionForm.patchValue({
+      title: 'Multi-Shuttle Drop',
+      icdate: '18.05.240NT',
+      departureTime: '14:30',
+      priority: 1,
+      type: 'Assault',
+      goal: 'Drop two squads',
+      xo: 'Lead'
+    });
+
+    spyOn(missionService, 'createNewMission');
+    component.submitMission();
+    const submitted = (missionService.createNewMission as jasmine.Spy).calls.mostRecent().args[0];
+    expect(submitted.shuttle).toEqual('Ambrotos, Mouse');
+    expect(submitted.shuttles).toEqual([
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
+      { shuttle: 'Mouse', pilot1: 'Bob Scout', pilot2: '' }
+    ]);
+
+    // Switching primary travel method to Walking clears extra rows
+    component.shuttle.setValue('Walking');
+    fixture.detectChanges();
+    expect(component.extraShuttles.length).toEqual(0);
   });
 });

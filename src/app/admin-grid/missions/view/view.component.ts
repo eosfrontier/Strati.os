@@ -4,7 +4,7 @@ import { take } from 'rxjs/operators';
 import { MissionService } from '../../../shared/services/mission.service';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { PlayerService } from '../../../shared/services/player.service';
-import { Mission } from '../../../shared/models/mission';
+import { Mission, MissionShuttleAssignment } from '../../../shared/models/mission';
 import {
   Shuttle,
   FLYABLE_SHUTTLE_STATES,
@@ -12,6 +12,12 @@ import {
   SHUTTLE_STATUS_OPTIONS
 } from '../../../shared/models/shuttle';
 import { AdminMenuService } from '../../admin-menu.service';
+
+export interface ShuttleReleaseEntry {
+  shuttle: Shuttle;
+  status: string;
+  state: string;
+}
 
 @Component({
   selector: 'app-mission-view',
@@ -30,9 +36,7 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   );
   shuttleDialogMode: 'return' | 'delete' = 'return';
   returningMission: Mission = null;
-  returningShuttle: Shuttle = null;
-  selectedReturnStatus = 'Ready';
-  selectedReturnState = 'Fully operational';
+  returningShuttleEntries: ShuttleReleaseEntry[] = [];
 
   briefingMission: Mission = null;
   briefingTime = '';
@@ -58,9 +62,29 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     return this.missionService.getDisplayStatus(mission);
   }
 
+  getTravelMethodDisplay(mission: Mission): string {
+    return this.missionService.getTravelMethodDisplay(mission);
+  }
+
   getPilotsDisplay(mission: Mission): string {
     if (!mission) {
       return '';
+    }
+    const assignments = this.missionService.getMissionShuttleAssignments(mission);
+    if (assignments.length > 1) {
+      return assignments
+        .map(a => {
+          const pilots = [a.pilot1, a.pilot2].map(p => (p || '').trim()).filter(Boolean);
+          return pilots.length > 0 ? `${a.shuttle}: ${pilots.join(', ')}` : '';
+        })
+        .filter(Boolean)
+        .join('; ');
+    }
+    if (assignments.length === 1) {
+      return [assignments[0].pilot1, assignments[0].pilot2]
+        .map(p => (p || '').trim())
+        .filter(Boolean)
+        .join(', ');
     }
     return [mission.pilot1, mission.pilot2]
       .map(p => (p || '').trim())
@@ -112,44 +136,80 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   }
 
   markDepartingSoon(mission: Mission): void {
-    const status = this.missionService.getReadyToDepartStatus(mission.shuttle);
+    const assignments = this.missionService.getMissionShuttleAssignments(mission);
+    const travelRef = assignments.length > 0 ? assignments[0].shuttle : mission.shuttle;
+    const status = this.missionService.getReadyToDepartStatus(travelRef);
     this.missionService.updateMissionStatus(mission, status);
-    if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
-      const shuttle = this.findMatchingShuttle(mission.shuttle);
-      if (shuttle) {
-        this.shuttleService.updateShuttleStatus(shuttle, 'Prep');
-      }
-    }
+    this.findMatchingShuttles(assignments).forEach(({ shuttle }) => {
+      this.shuttleService.updateShuttleStatus(shuttle, 'Prep');
+    });
   }
 
   markDeparted(mission: Mission): void {
     this.missionService.updateMissionStatus(mission, 'Departed');
-    if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
-      const shuttle = this.findMatchingShuttle(mission.shuttle);
-      if (shuttle) {
-        const primaryPilot = ((mission.pilot1 || '').trim() || (mission.pilot2 || '').trim());
-        if (!primaryPilot) {
-          this.shuttleService.updateShuttleStatus(shuttle, 'On Mission');
-          return;
-        }
-        // Orthanc `esb_shuttles.assigned_to` stores a single positive integer characterID.
-        this.playerService.getPlayerByName(primaryPilot).pipe(take(1)).subscribe(player => {
-          if (player && player.id && /^[1-9]\d*$/.test(player.id)) {
-            this.shuttleService.updateShuttleStatus(shuttle, 'On Mission', undefined, { assignedToId: player.id });
-          } else {
-            this.shuttleService.updateShuttleStatus(shuttle, 'On Mission', undefined, { assignedToName: primaryPilot });
-          }
-        });
+    const assignments = this.missionService.getMissionShuttleAssignments(mission);
+    this.findMatchingShuttles(assignments).forEach(({ assignment, shuttle }) => {
+      const primaryPilot = ((assignment.pilot1 || '').trim() || (assignment.pilot2 || '').trim());
+      if (!primaryPilot) {
+        this.shuttleService.updateShuttleStatus(shuttle, 'On Mission');
+        return;
       }
+      // Orthanc `esb_shuttles.assigned_to` stores a single positive integer characterID.
+      this.playerService.getPlayerByName(primaryPilot).pipe(take(1)).subscribe(player => {
+        if (player && player.id && /^[1-9]\d*$/.test(player.id)) {
+          this.shuttleService.updateShuttleStatus(shuttle, 'On Mission', undefined, { assignedToId: player.id });
+        } else {
+          this.shuttleService.updateShuttleStatus(shuttle, 'On Mission', undefined, { assignedToName: primaryPilot });
+        }
+      });
+    });
+  }
+
+  get returningShuttle(): Shuttle {
+    return this.returningShuttleEntries.length > 0 ? this.returningShuttleEntries[0].shuttle : null;
+  }
+
+  get selectedReturnStatus(): string {
+    return this.returningShuttleEntries.length > 0 ? this.returningShuttleEntries[0].status : 'Ready';
+  }
+
+  set selectedReturnStatus(statusName: string) {
+    if (this.returningShuttleEntries.length > 0) {
+      this.returningShuttleEntries[0].status = statusName;
+    }
+  }
+
+  get selectedReturnState(): string {
+    return this.returningShuttleEntries.length > 0 ? this.returningShuttleEntries[0].state : 'Fully operational';
+  }
+
+  set selectedReturnState(stateName: string) {
+    if (this.returningShuttleEntries.length > 0) {
+      this.returningShuttleEntries[0].state = stateName;
     }
   }
 
   get shouldShowReturnCondition(): boolean {
-    return (this.selectedReturnStatus || '').trim().toLowerCase() !== 'missing';
+    return this.returningShuttleEntries.length > 0
+      ? this.shouldShowConditionFor(this.returningShuttleEntries[0])
+      : false;
   }
 
   get availableReturnStateOptions(): string[] {
-    const status = (this.selectedReturnStatus || '').trim().toLowerCase();
+    return this.returningShuttleEntries.length > 0
+      ? this.getAvailableStateOptionsFor(this.returningShuttleEntries[0])
+      : [];
+  }
+
+  shouldShowConditionFor(entry: ShuttleReleaseEntry): boolean {
+    return Boolean(entry) && (entry.status || '').trim().toLowerCase() !== 'missing';
+  }
+
+  getAvailableStateOptionsFor(entry: ShuttleReleaseEntry): string[] {
+    if (!entry) {
+      return [];
+    }
+    const status = (entry.status || '').trim().toLowerCase();
     if (status === 'missing') {
       return [];
     }
@@ -163,25 +223,32 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   }
 
   markReturned(mission: Mission): void {
-    if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
-      const shuttle = this.findMatchingShuttle(mission.shuttle);
-      if (shuttle) {
-        this.openShuttleReleaseDialog(mission, shuttle, 'return');
-        return;
-      }
+    const matched = this.findMatchingShuttles(this.missionService.getMissionShuttleAssignments(mission));
+    if (matched.length > 0) {
+      this.openShuttleReleaseDialog(mission, matched.map(m => m.shuttle), 'return');
+      return;
     }
     this.missionService.updateMissionStatus(mission, 'Returned');
   }
 
   onReturnStatusChange(statusName: string): void {
-    this.selectedReturnStatus = statusName;
-    if (!this.shouldShowReturnCondition) {
+    if (this.returningShuttleEntries.length > 0) {
+      this.onEntryStatusChange(this.returningShuttleEntries[0], statusName);
+    }
+  }
+
+  onEntryStatusChange(entry: ShuttleReleaseEntry, statusName: string): void {
+    if (!entry) {
       return;
     }
-    const allowed = this.availableReturnStateOptions;
-    if (allowed.indexOf(this.selectedReturnState) === -1) {
+    entry.status = statusName;
+    if (!this.shouldShowConditionFor(entry)) {
+      return;
+    }
+    const allowed = this.getAvailableStateOptionsFor(entry);
+    if (allowed.indexOf(entry.state) === -1) {
       const status = (statusName || '').trim().toLowerCase();
-      this.selectedReturnState = status === 'in-repair' ? 'Undergoing repairs' : allowed[0];
+      entry.state = status === 'in-repair' ? 'Undergoing repairs' : allowed[0];
     }
   }
 
@@ -194,53 +261,70 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     } else {
       this.missionService.updateMissionStatus(this.returningMission, 'Returned');
     }
-    if (this.returningShuttle) {
-      const clearAssignment = { assignedToId: null, assignedToName: null };
-      if (this.shouldShowReturnCondition) {
+    const clearAssignment = { assignedToId: null, assignedToName: null };
+    this.returningShuttleEntries.forEach(entry => {
+      if (this.shouldShowConditionFor(entry)) {
         this.shuttleService.updateShuttleStatus(
-          this.returningShuttle,
-          this.selectedReturnStatus,
-          this.selectedReturnState,
+          entry.shuttle,
+          entry.status,
+          entry.state,
           clearAssignment
         );
       } else {
         this.shuttleService.updateShuttleStatus(
-          this.returningShuttle,
-          this.selectedReturnStatus,
+          entry.shuttle,
+          entry.status,
           undefined,
           clearAssignment
         );
       }
-    }
+    });
     this.cancelReturn();
   }
 
   cancelReturn(): void {
     this.returningMission = null;
-    this.returningShuttle = null;
+    this.returningShuttleEntries = [];
     this.shuttleDialogMode = 'return';
   }
 
   deleteMission(mission: Mission): void {
-    if (this.isStatus(mission, 'Departed') && this.missionService.isShuttleTravelMethod(mission.shuttle)) {
-      const shuttle = this.findMatchingShuttle(mission.shuttle);
-      if (shuttle) {
-        this.openShuttleReleaseDialog(mission, shuttle, 'delete');
+    if (this.isStatus(mission, 'Departed')) {
+      const matched = this.findMatchingShuttles(this.missionService.getMissionShuttleAssignments(mission));
+      if (matched.length > 0) {
+        this.openShuttleReleaseDialog(mission, matched.map(m => m.shuttle), 'delete');
         return;
       }
     }
     this.missionService.deleteMission(mission);
   }
 
-  private openShuttleReleaseDialog(mission: Mission, shuttle: Shuttle, mode: 'return' | 'delete'): void {
+  private openShuttleReleaseDialog(mission: Mission, shuttles: Shuttle[], mode: 'return' | 'delete'): void {
     this.shuttleDialogMode = mode;
     this.returningMission = mission;
-    this.returningShuttle = shuttle;
-    this.selectedReturnStatus = 'Ready';
-    const matchedFlyable = shuttle.state
-      ? FLYABLE_SHUTTLE_STATES.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
-      : null;
-    this.selectedReturnState = matchedFlyable || 'Fully operational';
+    this.returningShuttleEntries = shuttles.map(shuttle => {
+      const matchedFlyable = shuttle.state
+        ? FLYABLE_SHUTTLE_STATES.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
+        : null;
+      return {
+        shuttle,
+        status: 'Ready',
+        state: matchedFlyable || 'Fully operational'
+      };
+    });
+  }
+
+  private findMatchingShuttles(
+    assignments: MissionShuttleAssignment[]
+  ): Array<{ assignment: MissionShuttleAssignment; shuttle: Shuttle }> {
+    const matched: Array<{ assignment: MissionShuttleAssignment; shuttle: Shuttle }> = [];
+    (assignments || []).forEach(assignment => {
+      const shuttle = this.findMatchingShuttle(assignment.shuttle);
+      if (shuttle) {
+        matched.push({ assignment, shuttle });
+      }
+    });
+    return matched;
   }
 
   selectMission(mission: Mission): void {

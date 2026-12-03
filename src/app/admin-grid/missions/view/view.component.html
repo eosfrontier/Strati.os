@@ -20,7 +20,7 @@
 
       <div class="missions__row__block shuttle-col">
         <span class="desc">Travel method:</span>
-        <br />{{ mission.shuttle || 'none' }}
+        <br />{{ getTravelMethodDisplay(mission) }}
         <ng-container *ngIf="getPilotsDisplay(mission) as pilots">
           <br /><span class="desc">Pilots:</span> {{ pilots }}
         </ng-container>
@@ -79,35 +79,50 @@
   No active missions.
 </h2>
 
-<div class="return-dialog-overlay" *ngIf="returningMission && returningShuttle">
+<div class="return-dialog-overlay" *ngIf="returningMission && returningShuttleEntries.length > 0">
   <div class="return-dialog" [class.return-dialog--delete]="shuttleDialogMode === 'delete'">
     <ng-container *ngIf="shuttleDialogMode === 'return'; else deleteShuttleHeading">
       <h3>Mission Returned: {{ returningMission.title }}</h3>
-      <p>Select post-mission status for shuttle <strong>{{ returningShuttle.name }}</strong>:</p>
+      <p *ngIf="returningShuttleEntries.length === 1">
+        Select post-mission status for shuttle <strong>{{ returningShuttleEntries[0].shuttle.name }}</strong>:
+      </p>
+      <p *ngIf="returningShuttleEntries.length > 1">
+        Select post-mission status and condition for each shuttle assigned to this mission:
+      </p>
     </ng-container>
     <ng-template #deleteShuttleHeading>
       <h3 class="warning">Delete Departed Mission: {{ returningMission.title }}</h3>
-      <p>
+      <p *ngIf="returningShuttleEntries.length === 1">
         You are deleting a mission in <strong>Departed</strong> status with shuttle
-        <strong>{{ returningShuttle.name }}</strong> assigned. Choose the new status and condition
+        <strong>{{ returningShuttleEntries[0].shuttle.name }}</strong> assigned. Choose the new status and condition
         for the shuttle in order to release it and delete the mission:
+      </p>
+      <p *ngIf="returningShuttleEntries.length > 1">
+        You are deleting a mission in <strong>Departed</strong> status with multiple shuttles assigned. Choose
+        the new status and condition for each shuttle in order to release them and delete the mission:
       </p>
     </ng-template>
 
-    <div class="return-dialog__field">
-      <label for="return-shuttle-status">Shuttle status</label>
-      <select id="return-shuttle-status" name="returnShuttleStatus"
-        [ngModel]="selectedReturnStatus" (ngModelChange)="onReturnStatusChange($event)">
-        <option *ngFor="let opt of returnStatusOptions" [value]="opt">{{ opt }}</option>
-      </select>
-    </div>
+    <div class="return-dialog__shuttle-group" *ngFor="let entry of returningShuttleEntries; let i = index">
+      <h4 *ngIf="returningShuttleEntries.length > 1" class="return-dialog__shuttle-name">{{ entry.shuttle.name }}</h4>
 
-    <div class="return-dialog__field" *ngIf="shouldShowReturnCondition">
-      <label for="return-shuttle-state">Shuttle condition</label>
-      <select id="return-shuttle-state" name="returnShuttleState"
-        [(ngModel)]="selectedReturnState">
-        <option *ngFor="let stateOpt of availableReturnStateOptions" [value]="stateOpt">{{ stateOpt }}</option>
-      </select>
+      <div class="return-dialog__field">
+        <label [attr.for]="i === 0 ? 'return-shuttle-status' : 'return-shuttle-status-' + i">Shuttle status</label>
+        <select [attr.id]="i === 0 ? 'return-shuttle-status' : 'return-shuttle-status-' + i"
+          [attr.name]="'returnShuttleStatus' + i"
+          [ngModel]="entry.status" (ngModelChange)="onEntryStatusChange(entry, $event)">
+          <option *ngFor="let opt of returnStatusOptions" [value]="opt">{{ opt }}</option>
+        </select>
+      </div>
+
+      <div class="return-dialog__field" *ngIf="shouldShowConditionFor(entry)">
+        <label [attr.for]="i === 0 ? 'return-shuttle-state' : 'return-shuttle-state-' + i">Shuttle condition</label>
+        <select [attr.id]="i === 0 ? 'return-shuttle-state' : 'return-shuttle-state-' + i"
+          [attr.name]="'returnShuttleState' + i"
+          [(ngModel)]="entry.state">
+          <option *ngFor="let stateOpt of getAvailableStateOptionsFor(entry)" [value]="stateOpt">{{ stateOpt }}</option>
+        </select>
+      </div>
     </div>
 
     <div class="return-dialog__buttons">
@@ -115,7 +130,7 @@
         CONFIRM RETURN
       </button>
       <button *ngIf="shuttleDialogMode === 'delete'" (click)="confirmReturn()" class="btn btn--orange">
-        DELETE MISSION &amp; RELEASE SHUTTLE
+        DELETE MISSION &amp; RELEASE SHUTTLE{{ returningShuttleEntries.length > 1 ? 'S' : '' }}
       </button>
       <button (click)="cancelReturn()" class="btn" [class.btn--orange]="shuttleDialogMode === 'return'">CANCEL</button>
     </div>

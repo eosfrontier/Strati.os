@@ -86,13 +86,18 @@ export class ShuttleStatusComponent implements OnInit, OnDestroy {
     const status = (shuttle.status_name || '').trim().toLowerCase();
     const shuttleName = (shuttle.name || '').trim().toLowerCase();
     if (status === 'on mission' && shuttleName) {
-      const activeMission = this.missionList.find(m =>
-        (m.shuttle || '').trim().toLowerCase() === shuttleName
-        && this.missionService.getDisplayStatus(m).toLowerCase() === 'departed'
-      );
-      if (activeMission) {
-        addName(activeMission.pilot1);
-        addName(activeMission.pilot2);
+      for (const mission of this.missionList) {
+        if (this.missionService.getDisplayStatus(mission).toLowerCase() !== 'departed') {
+          continue;
+        }
+        const matchedAssignment = this.missionService.getMissionShuttleAssignments(mission).find(
+          a => a.shuttle.toLowerCase() === shuttleName
+        );
+        if (matchedAssignment) {
+          addName(matchedAssignment.pilot1);
+          addName(matchedAssignment.pilot2);
+          break;
+        }
       }
     }
 

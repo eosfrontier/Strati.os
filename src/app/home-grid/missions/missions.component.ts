@@ -60,6 +60,10 @@ export class MissionsComponent implements OnInit, OnDestroy {
     return this.missionService.getDisplayStatus(mission);
   }
 
+  getTravelMethodDisplay(mission: Mission): string {
+    return this.missionService.getTravelMethodDisplay(mission);
+  }
+
   isDepartingSoon(mission: Mission): boolean {
     const status = this.getDisplayStatus(mission).toLowerCase();
     return status.indexOf('ready to depart') === 0 || status.indexOf('departing soon') === 0;

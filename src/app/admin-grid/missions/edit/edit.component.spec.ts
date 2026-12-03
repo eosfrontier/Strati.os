@@ -242,4 +242,61 @@ describe('MissionsEditComponent', () => {
     expect(component.pilot1.value).toEqual('');
     expect(component.pilot2.value).toEqual('');
   });
+
+  it('should populate existing multi-shuttle assignments and support adding/removing extra shuttles on edit', () => {
+    const shuttleService = TestBed.inject(ShuttleService);
+    shuttleService.shuttleList.next([
+      {
+        id: '5', name: 'Ambrotos', serial_number: 'AS-1', class: 'Ammasarius',
+        type: 'Personnel Carrier', capacity: '16', status_name: 'Ready', state: 'Fully operational',
+        required_skill: ''
+      },
+      {
+        id: '3', name: 'Mouse', serial_number: 'MS-1', class: 'AM-50',
+        type: 'Scout', capacity: '2', status_name: 'Ready', state: 'Fully operational',
+        required_skill: ''
+      }
+    ]);
+    const existing = buildMission('18.05.240NT');
+    existing.shuttle = 'Ambrotos, Mouse';
+    existing.pilot1 = 'Alice Pilot';
+    existing.shuttles = [
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
+      { shuttle: 'Mouse', pilot1: 'Bob Scout', pilot2: '' }
+    ];
+    missionService.selectMission(existing);
+
+    fixture = TestBed.createComponent(MissionsEditComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+
+    httpMock.expectOne(environment.EVENT_PLAYERS.API_URL).flush([
+      { characterID: '1', character_name: 'Alice Pilot', sheet_status: 'active' },
+      { characterID: '2', character_name: 'Bob Scout', sheet_status: 'active' }
+    ]);
+    fixture.detectChanges();
+
+    expect(component.shuttle.value).toEqual('Ambrotos');
+    expect(component.pilot1.value).toEqual('Alice Pilot');
+    expect(component.extraShuttles.length).toEqual(1);
+    expect(component.extraShuttles.at(0).get('shuttle').value).toEqual('Mouse');
+    expect(component.extraShuttles.at(0).get('pilot1').value).toEqual('Bob Scout');
+
+    // Add blank 3rd shuttle and remove it via trash button
+    component.addExtraShuttle();
+    fixture.detectChanges();
+    expect(component.extraShuttles.length).toEqual(2);
+    component.removeExtraShuttle(1);
+    fixture.detectChanges();
+    expect(component.extraShuttles.length).toEqual(1);
+
+    spyOn(missionService, 'updateMission');
+    component.submitMission();
+    const updated = (missionService.updateMission as jasmine.Spy).calls.mostRecent().args[0];
+    expect(updated.shuttle).toEqual('Ambrotos, Mouse');
+    expect(updated.shuttles).toEqual([
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
+      { shuttle: 'Mouse', pilot1: 'Bob Scout', pilot2: '' }
+    ]);
+  });
 });

@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, Subscription } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { Mission } from '../models/mission';
+import { Mission, MissionShuttleAssignment } from '../models/mission';
 import { environment } from '../../../environments/environment';
 import { DateService } from './date.service';
 
@@ -143,6 +143,68 @@ export class MissionService {
     return this.getTravelMethodKind(travelMethod) === 'shuttle';
   }
 
+  public getMissionShuttleAssignments(mission: Mission): MissionShuttleAssignment[] {
+    if (!mission) {
+      return [];
+    }
+    if (Array.isArray(mission.shuttles) && mission.shuttles.length > 0) {
+      const seen = new Set<string>();
+      const cleaned: MissionShuttleAssignment[] = [];
+      mission.shuttles.forEach(entry => {
+        if (!entry || !this.isShuttleTravelMethod(entry.shuttle)) {
+          return;
+        }
+        const name = entry.shuttle.trim();
+        const key = name.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          cleaned.push({
+            shuttle: name,
+            pilot1: typeof entry.pilot1 === 'string' ? entry.pilot1.trim() : '',
+            pilot2: typeof entry.pilot2 === 'string' ? entry.pilot2.trim() : ''
+          });
+        }
+      });
+      if (cleaned.length > 0) {
+        return cleaned;
+      }
+    }
+
+    if (!this.isShuttleTravelMethod(mission.shuttle)) {
+      return [];
+    }
+
+    const names = mission.shuttle
+      .split(/[,;]+/)
+      .map(s => s.trim())
+      .filter(s => this.isShuttleTravelMethod(s));
+    const seenNames = new Set<string>();
+    const fallback: MissionShuttleAssignment[] = [];
+    names.forEach((name, idx) => {
+      const key = name.toLowerCase();
+      if (!seenNames.has(key)) {
+        seenNames.add(key);
+        fallback.push({
+          shuttle: name,
+          pilot1: idx === 0 && typeof mission.pilot1 === 'string' ? mission.pilot1.trim() : '',
+          pilot2: idx === 0 && typeof mission.pilot2 === 'string' ? mission.pilot2.trim() : ''
+        });
+      }
+    });
+    return fallback;
+  }
+
+  public getTravelMethodDisplay(mission: Mission): string {
+    if (!mission) {
+      return 'none';
+    }
+    const assignments = this.getMissionShuttleAssignments(mission);
+    if (assignments.length > 0) {
+      return assignments.map(a => a.shuttle).join(', ');
+    }
+    return mission.shuttle || 'none';
+  }
+
   public getReadyToDepartStatus(travelMethod: string): string {
     switch (this.getTravelMethodKind(travelMethod)) {
       case 'walking':
@@ -227,10 +289,45 @@ export class MissionService {
       mission.authorised = formData.authorised;
       mission.authorisedby = formData.authorisedby;
       mission.departureTime = departureTime;
-      mission.shuttle = formData.shuttle;
       const isShuttle = this.isShuttleTravelMethod(formData.shuttle);
-      mission.pilot1 = isShuttle && typeof formData.pilot1 === 'string' ? formData.pilot1.trim() : '';
-      mission.pilot2 = isShuttle && typeof formData.pilot2 === 'string' ? formData.pilot2.trim() : '';
+      if (isShuttle) {
+        const assignments: MissionShuttleAssignment[] = [];
+        const seenShuttles = new Set<string>();
+        const pushAssignment = (rawShuttle: any, rawPilot1: any, rawPilot2: any) => {
+          const shuttleName = typeof rawShuttle === 'string' ? rawShuttle.trim() : '';
+          if (!this.isShuttleTravelMethod(shuttleName)) {
+            return;
+          }
+          const key = shuttleName.toLowerCase();
+          if (seenShuttles.has(key)) {
+            return;
+          }
+          seenShuttles.add(key);
+          assignments.push({
+            shuttle: shuttleName,
+            pilot1: typeof rawPilot1 === 'string' ? rawPilot1.trim() : '',
+            pilot2: typeof rawPilot2 === 'string' ? rawPilot2.trim() : ''
+          });
+        };
+
+        pushAssignment(formData.shuttle, formData.pilot1, formData.pilot2);
+        if (Array.isArray(formData.extraShuttles)) {
+          formData.extraShuttles.forEach((extra: any) => {
+            if (extra) {
+              pushAssignment(extra.shuttle, extra.pilot1, extra.pilot2);
+            }
+          });
+        }
+        mission.shuttles = assignments;
+        mission.shuttle = assignments.map(a => a.shuttle).join(', ');
+        mission.pilot1 = assignments.length > 0 ? assignments[0].pilot1 : '';
+        mission.pilot2 = assignments.length > 0 ? assignments[0].pilot2 : '';
+      } else {
+        mission.shuttle = formData.shuttle;
+        mission.pilot1 = '';
+        mission.pilot2 = '';
+        mission.shuttles = [];
+      }
       mission.status = this.resolveMissionStatus(formData, departureTime, existing);
       mission.returnedTime = mission.status.toLowerCase() === 'returned' && existing
         ? existing.returnedTime

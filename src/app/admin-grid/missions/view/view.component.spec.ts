@@ -365,4 +365,57 @@ describe('MissionsViewComponent', () => {
     );
     expect(component.returningMission).toBeNull();
   });
+
+  it('should update and release all shuttles for a multi-shuttle mission across Prep, Departed, and Returned', () => {
+    const ambrotos = createShuttle('5', 'Ambrotos');
+    const mouse = createShuttle('3', 'Mouse');
+    shuttleService.shuttleList.next([ambrotos, mouse]);
+    fixture.detectChanges();
+
+    const convoy = createMission('Convoy', '18.05.240NT', 14, 0, 1, 'Ambrotos, Mouse', 'Planned');
+    convoy.shuttles = [
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
+      { shuttle: 'Mouse', pilot1: 'Bob Scout', pilot2: '' }
+    ];
+    expect(component.getTravelMethodDisplay(convoy)).toEqual('Ambrotos, Mouse');
+    expect(component.getPilotsDisplay(convoy)).toEqual('Ambrotos: Alice Pilot; Mouse: Bob Scout');
+
+    spyOn(missionService, 'updateMissionStatus');
+    spyOn(shuttleService, 'updateShuttleStatus');
+
+    component.markDepartingSoon(convoy);
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(ambrotos, 'Prep');
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(mouse, 'Prep');
+
+    (shuttleService.updateShuttleStatus as jasmine.Spy).calls.reset();
+    component.markDeparted(convoy);
+    httpMock.expectOne(environment.EVENT_PLAYERS.API_URL).flush([
+      { characterID: '42', character_name: 'Alice Pilot', sheet_status: 'active' },
+      { characterID: '77', character_name: 'Bob Scout', sheet_status: 'active' }
+    ]);
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      ambrotos, 'On Mission', undefined, { assignedToId: '42' }
+    );
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      mouse, 'On Mission', undefined, { assignedToId: '77' }
+    );
+
+    (shuttleService.updateShuttleStatus as jasmine.Spy).calls.reset();
+    component.markReturned(convoy);
+    fixture.detectChanges();
+    expect(component.returningShuttleEntries.length).toEqual(2);
+    expect(component.returningShuttleEntries[0].status).toEqual('Ready');
+    expect(component.returningShuttleEntries[1].status).toEqual('Ready');
+
+    component.onEntryStatusChange(component.returningShuttleEntries[1], 'In-Repair');
+    component.returningShuttleEntries[1].state = 'Moderate Damage (Quick Fix) (1 hour)';
+    component.confirmReturn();
+
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      ambrotos, 'Ready', 'Fully operational', { assignedToId: null, assignedToName: null }
+    );
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      mouse, 'In-Repair', 'Moderate Damage (Quick Fix) (1 hour)', { assignedToId: null, assignedToName: null }
+    );
+  });
 });

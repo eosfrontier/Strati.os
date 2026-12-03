@@ -428,5 +428,45 @@ describe('Service: MissionService', () => {
     });
     expect(walkMission.pilot1).toEqual('');
     expect(walkMission.pilot2).toEqual('');
+    expect(walkMission.shuttles).toEqual([]);
+  });
+
+  it('should persist multiple shuttles with individual pilots and ignore blank extra rows', () => {
+    const multi = service.convertFormDataToMission({
+      priority: 1,
+      icdate: '18.05.240NT',
+      departureTime: '14:00',
+      colorcode: 'green',
+      title: 'Convoy',
+      type: 'Transport',
+      goal: 'Move platoon',
+      authorised: true,
+      authorisedby: 'Cmdr',
+      shuttle: 'Ambrotos',
+      pilot1: 'Alice Pilot',
+      pilot2: 'Bob Implant',
+      extraShuttles: [
+        { shuttle: '', pilot1: 'Ignored', pilot2: '' },
+        { shuttle: 'Mouse', pilot1: 'Cara Scout', pilot2: '' },
+        { shuttle: 'Ambrotos', pilot1: 'Duplicate', pilot2: '' }
+      ],
+      xo: 'Lead'
+    });
+
+    expect(multi.shuttle).toEqual('Ambrotos, Mouse');
+    expect(multi.pilot1).toEqual('Alice Pilot');
+    expect(multi.pilot2).toEqual('Bob Implant');
+    expect(multi.shuttles).toEqual([
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: 'Bob Implant' },
+      { shuttle: 'Mouse', pilot1: 'Cara Scout', pilot2: '' }
+    ]);
+    expect(service.getTravelMethodDisplay(multi)).toEqual('Ambrotos, Mouse');
+
+    // Legacy fallback when mission.shuttles is absent splits comma-separated shuttles
+    const legacyMulti = buildMission({ shuttle: 'Ambrotos, Mouse', pilot1: 'Alice Pilot' });
+    expect(service.getMissionShuttleAssignments(legacyMulti)).toEqual([
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
+      { shuttle: 'Mouse', pilot1: '', pilot2: '' }
+    ]);
   });
 });

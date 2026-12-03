@@ -142,7 +142,7 @@
         <option value="Portal">Portal</option>
         <ng-container *ngIf="shuttleList">
           <option *ngFor="let shuttle of shuttleList | orderBy: 'name'" [value]="shuttle.name"
-            [disabled]="isShuttleDisabled(shuttle)">{{ formatShuttleOption(shuttle) }}</option>
+            [disabled]="isShuttleOptionDisabled(shuttle, -1)">{{ formatShuttleOption(shuttle) }}</option>
         </ng-container>
 
       </select>
@@ -158,7 +158,7 @@
           <option value="" disabled *ngIf="loadingPilots">Loading qualified pilots...</option>
           <option *ngIf="isUnlistedPilot(pilot1.value)" [value]="pilot1.value">{{ pilot1.value }}</option>
           <option *ngFor="let pilot of eligiblePilots" [value]="pilot.name"
-            [disabled]="pilot2.value && pilot.name === pilot2.value">{{ formatPilotOption(pilot) }}</option>
+            [disabled]="isPilotOptionDisabled(pilot.name, pilot1)">{{ formatPilotOption(pilot) }}</option>
         </select>
       </div>
       <small class="pilot-hint" *ngIf="loadingPilots">Checking player skills and implants...</small>
@@ -178,11 +178,82 @@
           <option value="" disabled *ngIf="loadingPilots">Loading qualified pilots...</option>
           <option *ngIf="isUnlistedPilot(pilot2.value)" [value]="pilot2.value">{{ pilot2.value }}</option>
           <option *ngFor="let pilot of eligiblePilots" [value]="pilot.name"
-            [disabled]="pilot1.value && pilot.name === pilot1.value">{{ formatPilotOption(pilot) }}</option>
+            [disabled]="isPilotOptionDisabled(pilot.name, pilot2)">{{ formatPilotOption(pilot) }}</option>
         </select>
       </div>
     </div>
   </div>
+
+  <ng-container *ngIf="isShuttleSelected" formArrayName="extraShuttles">
+    <div class="extra-shuttle" *ngFor="let extraCtrl of extraShuttles.controls; let i = index" [formGroupName]="i">
+      <div class="extra-shuttle__header">
+        <div class="form__item">
+          <label [attr.for]="'extra-shuttle-' + i">Shuttle {{ i + 2 }}</label>
+          <div class="extra-shuttle__select-row">
+            <div class="form__input">
+              <select [attr.id]="'extra-shuttle-' + i" [attr.name]="'extraShuttle' + i" formControlName="shuttle">
+                <option value="">-- Select a shuttle --</option>
+                <ng-container *ngIf="shuttleList">
+                  <option *ngFor="let shuttle of shuttleList | orderBy: 'name'" [value]="shuttle.name"
+                    [disabled]="isShuttleOptionDisabled(shuttle, i)">{{ formatShuttleOption(shuttle) }}</option>
+                </ng-container>
+              </select>
+            </div>
+            <button type="button" (click)="removeExtraShuttle(i)" class="btn btn--orange btn--remove-shuttle"
+              [attr.aria-label]="'Remove shuttle ' + (i + 2)" title="Remove shuttle">
+              <fa-icon [icon]="faTrashAlt"></fa-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form__row" *ngIf="extraCtrl.get('shuttle').value">
+        <div class="form__item">
+          <label [attr.for]="'extra-pilot1-' + i">Pilot 1</label>
+          <div class="form__input">
+            <select [attr.id]="'extra-pilot1-' + i" [attr.name]="'extraPilot1_' + i" formControlName="pilot1">
+              <option value="">(None)</option>
+              <option value="" disabled *ngIf="extraShuttleStates[i]?.loadingPilots">Loading qualified pilots...</option>
+              <option *ngIf="isUnlistedPilot(extraCtrl.get('pilot1').value, extraShuttleStates[i]?.eligiblePilots || [])"
+                [value]="extraCtrl.get('pilot1').value">{{ extraCtrl.get('pilot1').value }}</option>
+              <option *ngFor="let pilot of extraShuttleStates[i]?.eligiblePilots || []" [value]="pilot.name"
+                [disabled]="isPilotOptionDisabled(pilot.name, extraCtrl.get('pilot1'))">{{ formatPilotOption(pilot) }}</option>
+            </select>
+          </div>
+          <small class="pilot-hint" *ngIf="extraShuttleStates[i]?.loadingPilots">Checking player skills and implants...</small>
+          <small class="pilot-hint"
+            *ngIf="!extraShuttleStates[i]?.loadingPilots && (extraShuttleStates[i]?.requiredSkillLabels?.length || 0) > 0 && (extraShuttleStates[i]?.eligiblePilots?.length || 0) > 0">
+            Required skill: {{ extraShuttleStates[i].requiredSkillLabels.join(', ') }}
+          </small>
+          <small class="pilot-hint pilot-hint--warn"
+            *ngIf="!extraShuttleStates[i]?.loadingPilots && (extraShuttleStates[i]?.eligiblePilots?.length || 0) === 0">
+            No registered players have {{ (extraShuttleStates[i]?.requiredSkillLabels?.length || 0) > 0 ? ('required skill: ' + extraShuttleStates[i].requiredSkillLabels.join(', ')) : 'an active character' }}.
+          </small>
+        </div>
+
+        <div class="form__item">
+          <label [attr.for]="'extra-pilot2-' + i">Pilot 2</label>
+          <div class="form__input">
+            <select [attr.id]="'extra-pilot2-' + i" [attr.name]="'extraPilot2_' + i" formControlName="pilot2">
+              <option value="">(None)</option>
+              <option value="" disabled *ngIf="extraShuttleStates[i]?.loadingPilots">Loading qualified pilots...</option>
+              <option *ngIf="isUnlistedPilot(extraCtrl.get('pilot2').value, extraShuttleStates[i]?.eligiblePilots || [])"
+                [value]="extraCtrl.get('pilot2').value">{{ extraCtrl.get('pilot2').value }}</option>
+              <option *ngFor="let pilot of extraShuttleStates[i]?.eligiblePilots || []" [value]="pilot.name"
+                [disabled]="isPilotOptionDisabled(pilot.name, extraCtrl.get('pilot2'))">{{ formatPilotOption(pilot) }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="add-shuttle-bar">
+      <button type="button" (click)="addExtraShuttle()" class="btn btn--green btn--add-shuttle"
+        aria-label="Add another shuttle" title="Add another shuttle">
+        <fa-icon [icon]="faPlus"></fa-icon>&nbsp;ADD SHUTTLE
+      </button>
+    </div>
+  </ng-container>
 
 
   <div>

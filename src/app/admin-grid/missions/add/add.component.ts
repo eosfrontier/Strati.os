@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms';
+import { AbstractControl, FormArray, FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms';
+import { faPlus, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import { MissionService } from '../../../shared/services/mission.service';
 import { ShuttleService } from '../../../shared/services/shuttle.service';
 import { DateService } from '../../../shared/services/date.service';
@@ -9,6 +10,15 @@ import { ValidatorService } from '../../../shared/services/form/validator.servic
 import { Shuttle } from 'src/app/shared/models/shuttle';
 import { Subscription } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
+
+interface ExtraShuttleRowState {
+  eligiblePilots: QualifiedPilot[];
+  requiredSkillLabels: string[];
+  loadingPilots: boolean;
+  lastLoadedKey: string;
+  valueSub: Subscription;
+  pilotSub: Subscription;
+}
 
 @Component({
   selector: 'app-mission-add',
@@ -21,6 +31,9 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
   eligiblePilots: QualifiedPilot[] = [];
   requiredSkillLabels: string[] = [];
   loadingPilots = false;
+  extraShuttleStates: ExtraShuttleRowState[] = [];
+  faPlus = faPlus;
+  faTrashAlt = faTrashAlt;
   shuttleSubscription: Subscription;
   shuttleChangeSubscription: Subscription;
   authorisedChangeSubscription: Subscription;
@@ -55,6 +68,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
       this.shuttleList = (shuttles || []).filter(s => !this.shuttleService.isShuttleDeleted(s));
       if (this.missionForm && this.isShuttleSelected) {
         this.refreshEligiblePilots(this.shuttle.value, false);
+        this.refreshAllExtraShuttlePilots();
       }
     });
     this.shuttleChangeSubscription = this.shuttle.valueChanges.subscribe(travelMethod => {
@@ -77,9 +91,88 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
     return pilot.viaImplant ? `${pilot.name} (implant)` : pilot.name;
   }
 
-  isUnlistedPilot(value: string): boolean {
+  isUnlistedPilot(value: string, pilots: QualifiedPilot[] = this.eligiblePilots): boolean {
     const trimmed = (value || '').trim();
-    return Boolean(trimmed) && !this.eligiblePilots.some(p => p.name === trimmed);
+    return Boolean(trimmed) && !pilots.some(p => p.name === trimmed);
+  }
+
+  isShuttleOptionDisabled(shuttle: Shuttle, excludeExtraIndex = -1): boolean {
+    if (this.isShuttleDisabled(shuttle)) {
+      return true;
+    }
+    const candidate = (shuttle && shuttle.name ? shuttle.name : '').trim().toLowerCase();
+    if (!candidate || !this.missionForm) {
+      return false;
+    }
+    if (excludeExtraIndex !== -1) {
+      const primary = (this.shuttle.value || '').trim().toLowerCase();
+      if (primary === candidate) {
+        return true;
+      }
+    }
+    return this.extraShuttles.controls.some((ctrl, idx) => {
+      if (idx === excludeExtraIndex) {
+        return false;
+      }
+      const val = ((ctrl as FormGroup).controls.shuttle.value || '').trim().toLowerCase();
+      return val === candidate;
+    });
+  }
+
+  isPilotOptionDisabled(pilotName: string, currentControl: AbstractControl): boolean {
+    const target = (pilotName || '').trim().toLowerCase();
+    if (!target || !this.missionForm) {
+      return false;
+    }
+    const controls: AbstractControl[] = [this.pilot1, this.pilot2];
+    this.extraShuttles.controls.forEach(ctrl => {
+      const group = ctrl as FormGroup;
+      controls.push(group.controls.pilot1, group.controls.pilot2);
+    });
+    return controls.some(ctrl =>
+      ctrl !== currentControl && ((ctrl.value || '').trim().toLowerCase() === target)
+    );
+  }
+
+  addExtraShuttle(shuttleName = '', pilot1 = '', pilot2 = ''): void {
+    const group = new FormGroup({
+      shuttle: new FormControl(shuttleName),
+      pilot1: new FormControl(pilot1),
+      pilot2: new FormControl(pilot2)
+    });
+    const state: ExtraShuttleRowState = {
+      eligiblePilots: [],
+      requiredSkillLabels: [],
+      loadingPilots: false,
+      lastLoadedKey: '',
+      valueSub: null,
+      pilotSub: null
+    };
+    state.valueSub = group.controls.shuttle.valueChanges.subscribe(val => {
+      this.refreshExtraShuttlePilots(group, state, val, true);
+    });
+    this.extraShuttles.push(group);
+    this.extraShuttleStates.push(state);
+    if (shuttleName) {
+      this.refreshExtraShuttlePilots(group, state, shuttleName, false);
+    }
+  }
+
+  removeExtraShuttle(index: number): void {
+    if (index < 0 || index >= this.extraShuttles.length) {
+      return;
+    }
+    const state = this.extraShuttleStates[index];
+    if (state) {
+      if (state.valueSub) {
+        state.valueSub.unsubscribe();
+      }
+      if (state.pilotSub) {
+        state.pilotSub.unsubscribe();
+      }
+    }
+    this.extraShuttleStates.splice(index, 1);
+    this.extraShuttles.removeAt(index);
   }
 
   fieldCss(field: any): {} {
@@ -118,6 +211,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
   get shuttle() { return this.missionForm.controls.shuttle; }
   get pilot1() { return this.missionForm.controls.pilot1; }
   get pilot2() { return this.missionForm.controls.pilot2; }
+  get extraShuttles(): FormArray { return this.missionForm.controls.extraShuttles as FormArray; }
   get icdate() { return this.missionForm.controls.icdate; }
   get departureTime() { return this.missionForm.controls.departureTime; }
 
@@ -136,6 +230,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
       shuttle: new FormControl('none'),
       pilot1: new FormControl(''),
       pilot2: new FormControl(''),
+      extraShuttles: new FormArray([]),
       xo: new FormControl('', [Validators.required]),
     });
     return formGroup;
@@ -167,6 +262,7 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
       if (clearOnChange && this.missionForm) {
         this.pilot1.setValue('', { emitEvent: false });
         this.pilot2.setValue('', { emitEvent: false });
+        this.clearExtraShuttles();
       }
       return;
     }
@@ -215,7 +311,90 @@ export class MissionsAddComponent implements OnInit, OnDestroy {
     });
   }
 
+  private refreshAllExtraShuttlePilots(): void {
+    this.extraShuttles.controls.forEach((ctrl, idx) => {
+      const group = ctrl as FormGroup;
+      const state = this.extraShuttleStates[idx];
+      if (state && group.controls.shuttle.value) {
+        this.refreshExtraShuttlePilots(group, state, group.controls.shuttle.value, false);
+      }
+    });
+  }
+
+  private refreshExtraShuttlePilots(
+    group: FormGroup,
+    state: ExtraShuttleRowState,
+    shuttleName: string,
+    clearOnChange: boolean
+  ): void {
+    if (!this.missionService.isShuttleTravelMethod(shuttleName)) {
+      if (state.pilotSub) {
+        state.pilotSub.unsubscribe();
+        state.pilotSub = null;
+      }
+      state.lastLoadedKey = '';
+      state.loadingPilots = false;
+      state.eligiblePilots = [];
+      state.requiredSkillLabels = [];
+      if (clearOnChange) {
+        group.controls.pilot1.setValue('', { emitEvent: false });
+        group.controls.pilot2.setValue('', { emitEvent: false });
+      }
+      return;
+    }
+
+    const normalized = (shuttleName || '').trim().toLowerCase();
+    const selectedShuttle = (this.shuttleList || []).find(s => (s.name || '').trim().toLowerCase() === normalized)
+      || this.shuttleService.findShuttleByName(shuttleName);
+    if (!selectedShuttle) {
+      state.lastLoadedKey = '';
+      state.loadingPilots = false;
+      state.eligiblePilots = [];
+      state.requiredSkillLabels = [];
+      return;
+    }
+
+    const key = [
+      selectedShuttle.id || selectedShuttle.name,
+      selectedShuttle.required_skill || '',
+      selectedShuttle.required_skill_id || ''
+    ].join('|');
+    if (!clearOnChange && key === state.lastLoadedKey) {
+      return;
+    }
+    state.lastLoadedKey = key;
+
+    if (state.pilotSub) {
+      state.pilotSub.unsubscribe();
+    }
+    state.loadingPilots = true;
+    state.pilotSub = this.shuttleService.getRequiredSkillNames(selectedShuttle).pipe(
+      switchMap(skillNames => {
+        state.requiredSkillLabels = skillNames;
+        return this.playerService.getQualifiedPilots(skillNames);
+      })
+    ).subscribe(pilots => {
+      state.loadingPilots = false;
+      state.eligiblePilots = pilots;
+      if (clearOnChange) {
+        if (group.controls.pilot1.value && !pilots.some(p => p.name === group.controls.pilot1.value)) {
+          group.controls.pilot1.setValue('', { emitEvent: false });
+        }
+        if (group.controls.pilot2.value && !pilots.some(p => p.name === group.controls.pilot2.value)) {
+          group.controls.pilot2.setValue('', { emitEvent: false });
+        }
+      }
+    });
+  }
+
+  private clearExtraShuttles(): void {
+    while (this.extraShuttles && this.extraShuttles.length > 0) {
+      this.removeExtraShuttle(this.extraShuttles.length - 1);
+    }
+  }
+
   ngOnDestroy() {
+    this.clearExtraShuttles();
     this.missionForm = null;
     if (this.dateSubscription) {
       this.dateSubscription.unsubscribe();
