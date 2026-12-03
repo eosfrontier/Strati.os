@@ -211,27 +211,28 @@ describe('MissionsViewComponent', () => {
     fixture.detectChanges();
 
     expect(component.returningMission).toBe(shuttleMission);
-    expect(component.selectedReturnStatus).toEqual('Returned from Mission');
+    expect(component.selectedReturnStatus).toEqual('Ready');
     expect(component.selectedReturnState).toEqual('Fully operational');
     expect(fixture.nativeElement.querySelector('.return-dialog')).toBeTruthy();
-
-    const stateOptions: HTMLOptionElement[] = Array.from(
-      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
-    );
-    expect(stateOptions.length).toEqual(10);
 
     const statusOptions: HTMLOptionElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('select#return-shuttle-status option')
     );
     expect(statusOptions.map(o => o.value)).toEqual(['Ready', 'Returned from Mission', 'In-Repair', 'Missing']);
 
-    // Ready restricts condition dropdown to flyable states
-    component.onReturnStatusChange('Ready');
-    fixture.detectChanges();
+    // Default Ready status restricts condition dropdown to flyable states
     const readyStateOptions: HTMLOptionElement[] = Array.from(
       fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
     );
     expect(readyStateOptions.map(o => o.value)).toEqual(['Fully operational', 'Light Damage (Can still fly)']);
+
+    // Returned from Mission displays all 10 valid conditions
+    component.onReturnStatusChange('Returned from Mission');
+    fixture.detectChanges();
+    const stateOptions: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('select#return-shuttle-state option')
+    );
+    expect(stateOptions.length).toEqual(10);
 
     // Missing hides the condition dropdown entirely
     component.onReturnStatusChange('Missing');
@@ -307,5 +308,61 @@ describe('MissionsViewComponent', () => {
     expect(component.briefingLocation).toEqual('Briefing Room A');
     component.cancelBriefing();
     expect(component.briefingMission).toBeNull();
+  });
+
+  it('should prompt for shuttle status and condition when deleting a Departed shuttle mission, defaulting to Ready', () => {
+    const louisa = createShuttle('1', 'Louisa');
+    louisa.status_name = 'On Mission';
+    shuttleService.shuttleList.next([louisa]);
+    fixture.detectChanges();
+
+    spyOn(missionService, 'deleteMission');
+    spyOn(shuttleService, 'updateShuttleStatus');
+
+    // Planned shuttle mission deletes immediately without dialog
+    const plannedShuttle = createMission('Planned Shuttle', '18.05.240NT', 9, 0, 1, 'Louisa', 'Planned');
+    component.deleteMission(plannedShuttle);
+    expect(component.returningMission).toBeNull();
+    expect(missionService.deleteMission).toHaveBeenCalledWith(plannedShuttle);
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+
+    // Departed walking mission deletes immediately without dialog
+    const departedWalk = createMission('Departed Walk', '18.05.240NT', 10, 0, 1, 'Walking', 'Departed');
+    component.deleteMission(departedWalk);
+    expect(component.returningMission).toBeNull();
+    expect(missionService.deleteMission).toHaveBeenCalledWith(departedWalk);
+
+    // Departed shuttle mission opens confirmation warning dialog defaulting to Ready + Fully operational
+    const departedShuttle = createMission('Departed Shuttle', '18.05.240NT', 11, 0, 1, 'Louisa', 'Departed');
+    (missionService.deleteMission as jasmine.Spy).calls.reset();
+    component.deleteMission(departedShuttle);
+    fixture.detectChanges();
+
+    expect(missionService.deleteMission).not.toHaveBeenCalled();
+    expect(component.shuttleDialogMode).toEqual('delete');
+    expect(component.returningMission).toBe(departedShuttle);
+    expect(component.selectedReturnStatus).toEqual('Ready');
+    expect(component.selectedReturnState).toEqual('Fully operational');
+    const dialog: HTMLElement = fixture.nativeElement.querySelector('.return-dialog--delete');
+    expect(dialog).toBeTruthy();
+    expect(dialog.textContent).toContain('Departed');
+    expect(dialog.textContent).toContain('Louisa');
+
+    // Cancel aborts delete and leaves shuttle unchanged
+    component.cancelReturn();
+    expect(missionService.deleteMission).not.toHaveBeenCalled();
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+
+    // Re-open and confirm releases shuttle and deletes mission
+    component.deleteMission(departedShuttle);
+    component.confirmReturn();
+    expect(missionService.deleteMission).toHaveBeenCalledWith(departedShuttle);
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      louisa,
+      'Ready',
+      'Fully operational',
+      { assignedToId: null, assignedToName: null }
+    );
+    expect(component.returningMission).toBeNull();
   });
 });

@@ -139,6 +139,14 @@
     h3 {
         color: $orbitgreen;
         margin-top: 0;
+
+        &.warning {
+            color: $terminalorange;
+        }
+    }
+
+    &--delete {
+        border-bottom-color: $terminalorange;
     }
 
     &__field {

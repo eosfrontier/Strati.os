@@ -28,9 +28,10 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   returnStatusOptions: string[] = SHUTTLE_STATUS_OPTIONS.filter(
     name => name !== 'On Mission' && name !== 'Prep'
   );
+  shuttleDialogMode: 'return' | 'delete' = 'return';
   returningMission: Mission = null;
   returningShuttle: Shuttle = null;
-  selectedReturnStatus = 'Returned from Mission';
+  selectedReturnStatus = 'Ready';
   selectedReturnState = 'Fully operational';
 
   briefingMission: Mission = null;
@@ -165,13 +166,7 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     if (this.missionService.isShuttleTravelMethod(mission.shuttle)) {
       const shuttle = this.findMatchingShuttle(mission.shuttle);
       if (shuttle) {
-        this.returningMission = mission;
-        this.returningShuttle = shuttle;
-        this.selectedReturnStatus = 'Returned from Mission';
-        const matchedState = shuttle.state
-          ? SHUTTLE_STATE_OPTIONS.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
-          : null;
-        this.selectedReturnState = matchedState || 'Fully operational';
+        this.openShuttleReleaseDialog(mission, shuttle, 'return');
         return;
       }
     }
@@ -194,7 +189,11 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     if (!this.returningMission) {
       return;
     }
-    this.missionService.updateMissionStatus(this.returningMission, 'Returned');
+    if (this.shuttleDialogMode === 'delete') {
+      this.missionService.deleteMission(this.returningMission);
+    } else {
+      this.missionService.updateMissionStatus(this.returningMission, 'Returned');
+    }
     if (this.returningShuttle) {
       const clearAssignment = { assignedToId: null, assignedToName: null };
       if (this.shouldShowReturnCondition) {
@@ -219,10 +218,29 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   cancelReturn(): void {
     this.returningMission = null;
     this.returningShuttle = null;
+    this.shuttleDialogMode = 'return';
   }
 
   deleteMission(mission: Mission): void {
+    if (this.isStatus(mission, 'Departed') && this.missionService.isShuttleTravelMethod(mission.shuttle)) {
+      const shuttle = this.findMatchingShuttle(mission.shuttle);
+      if (shuttle) {
+        this.openShuttleReleaseDialog(mission, shuttle, 'delete');
+        return;
+      }
+    }
     this.missionService.deleteMission(mission);
+  }
+
+  private openShuttleReleaseDialog(mission: Mission, shuttle: Shuttle, mode: 'return' | 'delete'): void {
+    this.shuttleDialogMode = mode;
+    this.returningMission = mission;
+    this.returningShuttle = shuttle;
+    this.selectedReturnStatus = 'Ready';
+    const matchedFlyable = shuttle.state
+      ? FLYABLE_SHUTTLE_STATES.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
+      : null;
+    this.selectedReturnState = matchedFlyable || 'Fully operational';
   }
 
   selectMission(mission: Mission): void {
