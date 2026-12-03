@@ -20,9 +20,18 @@
 
       <div class="missions__row__block shuttle-col">
         <span class="desc">Travel method:</span>
-        <br />{{ getTravelMethodDisplay(mission) }}
-        <ng-container *ngIf="getPilotsDisplay(mission) as pilots">
-          <br /><span class="desc">Pilots:</span> {{ pilots }}
+        <ng-container *ngIf="getShuttleDisplayEntries(mission) as shuttleEntries">
+          <ng-container *ngIf="shuttleEntries.length > 0; else nonShuttleTravel">
+            <div class="shuttle-list__heading">Shuttle(s):</div>
+            <div class="shuttle-list">
+              <div class="shuttle-list__entry" *ngFor="let entry of shuttleEntries; trackBy: trackByShuttleName">
+                <strong class="shuttle-list__name">{{ entry.shuttle }}</strong><ng-container *ngIf="entry.pilots">: {{ entry.pilots }}</ng-container>
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #nonShuttleTravel>
+            <br />{{ getTravelMethodDisplay(mission) }}
+          </ng-template>
         </ng-container>
       </div>
 

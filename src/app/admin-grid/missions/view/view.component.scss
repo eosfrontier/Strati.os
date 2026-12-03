@@ -113,6 +113,31 @@
     font-size: 1rem;
 }
 
+.shuttle-col {
+    flex: 2;
+}
+
+.shuttle-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.15rem;
+
+    &__heading {
+        margin-top: 0.1rem;
+    }
+
+    &__entry {
+        line-height: 1.35;
+    }
+
+    &__name {
+        color: $white;
+        font-family: $fonttitle;
+        font-weight: 700;
+    }
+}
+
 .return-dialog-overlay {
     align-items: center;
     background: rgba(0, 0, 0, 0.65);

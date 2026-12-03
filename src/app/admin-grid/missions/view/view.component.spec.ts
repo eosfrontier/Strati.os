@@ -94,8 +94,11 @@ describe('MissionsViewComponent', () => {
     expect(rows[0].textContent).toContain('18.05.240NT');
     expect(rows[0].textContent).toContain('09:30');
     expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Travel method:');
-    expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Louisa');
-    expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Pilots: Alice Pilot, Bob Implant');
+    expect(rows[0].querySelector('.shuttle-col').textContent).toContain('Shuttle(s):');
+    const singleShuttleEntries: NodeListOf<HTMLElement> = rows[0].querySelectorAll('.shuttle-list__entry');
+    expect(singleShuttleEntries.length).toEqual(1);
+    expect(singleShuttleEntries[0].querySelector('strong.shuttle-list__name').textContent.trim()).toEqual('Louisa');
+    expect(singleShuttleEntries[0].textContent.trim()).toEqual('Louisa: Alice Pilot, Bob Implant');
     expect(rows[0].querySelector('.status-col').textContent).toContain('Planned (time updated)');
     expect(rows[1].textContent).toContain('Same Day Late');
     expect(rows[1].querySelector('.icc-code-col').textContent).toContain('-');
@@ -104,9 +107,11 @@ describe('MissionsViewComponent', () => {
     expect(actionLabels).toEqual(['BRIEFING', 'DEPARTING SOON', 'DEPARTED', 'RETURNED']);
     expect(rows[1].textContent).toContain('15:00');
     expect(rows[1].querySelector('.shuttle-col').textContent).toContain('none');
+    expect(rows[1].querySelectorAll('.shuttle-list__entry').length).toEqual(0);
     expect(rows[1].querySelector('.status-col').textContent).toContain('Planned');
     expect(rows[2].textContent).toContain('Later Day');
     expect(rows[2].querySelector('.shuttle-col').textContent).toContain('Portal');
+    expect(rows[2].querySelectorAll('.shuttle-list__entry').length).toEqual(0);
   });
 
   it('should set Ready to Depart status and switch shuttle to Prep when clicking Departing Soon', () => {
@@ -374,11 +379,29 @@ describe('MissionsViewComponent', () => {
 
     const convoy = createMission('Convoy', '18.05.240NT', 14, 0, 1, 'Ambrotos, Mouse', 'Planned');
     convoy.shuttles = [
-      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: 'Second Pilot' },
       { shuttle: 'Mouse', pilot1: 'Bob Scout', pilot2: '' }
     ];
     expect(component.getTravelMethodDisplay(convoy)).toEqual('Ambrotos, Mouse');
-    expect(component.getPilotsDisplay(convoy)).toEqual('Ambrotos: Alice Pilot; Mouse: Bob Scout');
+    expect(component.getShuttleDisplayEntries(convoy)).toEqual([
+      { shuttle: 'Ambrotos', pilots: 'Alice Pilot, Second Pilot' },
+      { shuttle: 'Mouse', pilots: 'Bob Scout' }
+    ]);
+
+    const unpiloted = createMission('Unpiloted Shuttle', '18.05.240NT', 15, 0, 1, 'Ambrotos', 'Planned');
+    missionService.missionList.next([convoy, unpiloted]);
+    fixture.detectChanges();
+    const convoyRows: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('.missions__row');
+    const convoyEntries: NodeListOf<HTMLElement> = convoyRows[0].querySelectorAll('.shuttle-list__entry');
+    expect(convoyEntries.length).toEqual(2);
+    expect(convoyEntries[0].querySelector('strong.shuttle-list__name').textContent.trim()).toEqual('Ambrotos');
+    expect(convoyEntries[0].textContent.trim()).toEqual('Ambrotos: Alice Pilot, Second Pilot');
+    expect(convoyEntries[1].querySelector('strong.shuttle-list__name').textContent.trim()).toEqual('Mouse');
+    expect(convoyEntries[1].textContent.trim()).toEqual('Mouse: Bob Scout');
+    const unpilotedEntries: NodeListOf<HTMLElement> = convoyRows[1].querySelectorAll('.shuttle-list__entry');
+    expect(unpilotedEntries.length).toEqual(1);
+    expect(unpilotedEntries[0].querySelector('strong.shuttle-list__name').textContent.trim()).toEqual('Ambrotos');
+    expect(unpilotedEntries[0].textContent.trim()).toEqual('Ambrotos');
 
     spyOn(missionService, 'updateMissionStatus');
     spyOn(shuttleService, 'updateShuttleStatus');

@@ -19,6 +19,11 @@ export interface ShuttleReleaseEntry {
   state: string;
 }
 
+export interface MissionShuttleDisplayEntry {
+  shuttle: string;
+  pilots: string;
+}
+
 @Component({
   selector: 'app-mission-view',
   templateUrl: './view.component.html',
@@ -66,30 +71,24 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     return this.missionService.getTravelMethodDisplay(mission);
   }
 
-  getPilotsDisplay(mission: Mission): string {
+  getShuttleDisplayEntries(mission: Mission): MissionShuttleDisplayEntry[] {
     if (!mission) {
-      return '';
+      return [];
     }
-    const assignments = this.missionService.getMissionShuttleAssignments(mission);
-    if (assignments.length > 1) {
-      return assignments
-        .map(a => {
-          const pilots = [a.pilot1, a.pilot2].map(p => (p || '').trim()).filter(Boolean);
-          return pilots.length > 0 ? `${a.shuttle}: ${pilots.join(', ')}` : '';
-        })
-        .filter(Boolean)
-        .join('; ');
-    }
-    if (assignments.length === 1) {
-      return [assignments[0].pilot1, assignments[0].pilot2]
+    return this.missionService.getMissionShuttleAssignments(mission).map(assignment => {
+      const pilots = [assignment.pilot1, assignment.pilot2]
         .map(p => (p || '').trim())
         .filter(Boolean)
         .join(', ');
-    }
-    return [mission.pilot1, mission.pilot2]
-      .map(p => (p || '').trim())
-      .filter(Boolean)
-      .join(', ');
+      return {
+        shuttle: assignment.shuttle,
+        pilots
+      };
+    });
+  }
+
+  trackByShuttleName(_index: number, entry: MissionShuttleDisplayEntry): string {
+    return entry.shuttle;
   }
 
   isStatusBriefing(mission: Mission): boolean {
