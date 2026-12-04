@@ -1,3 +1,5 @@
+<p *ngIf="missionError" class="missions__error">{{ missionError }}</p>
+
 <div *ngIf="missionList && missionList.length > 0" class="missions">
 
   <div class="missions__row" *ngFor="let mission of missionList"

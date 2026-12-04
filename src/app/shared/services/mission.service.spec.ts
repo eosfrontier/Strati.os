@@ -472,4 +472,28 @@ describe('Service: MissionService', () => {
       { shuttle: 'Mouse', pilot1: '', pilot2: '' }
     ]);
   });
+
+  it('should remove mission and refresh list on delete success, and surface errors on failure', () => {
+    const m1 = buildMission({ _id: 'm1', title: 'Keep' });
+    const m2 = buildMission({ _id: 'm2', title: 'Delete Me', status: 'Returned' });
+    service.missionList.next([m1, m2]);
+
+    service.deleteMission(m2);
+    const delReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'delete');
+    expect(delReq.request.method).toEqual('POST');
+    expect(delReq.request.body).toBe(m2);
+    delReq.flush({ ok: true });
+
+    expect(service.missionList.getValue().map(m => m._id)).toEqual(['m1']);
+    expect(service.missionError.getValue()).toBeNull();
+    httpMock.expectOne(environment.MISSIONS.API_URL).flush([m1]);
+
+    // Non-2xx error surfaces missionError and refreshes authoritative list
+    service.deleteMission(m1);
+    const failReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'delete');
+    failReq.flush('Proxy Error', { status: 502, statusText: 'Proxy Error' });
+    expect(service.missionError.getValue()).toContain('502');
+    httpMock.expectOne(environment.MISSIONS.API_URL).flush([m1]);
+    expect(service.missionError.getValue()).toBeNull();
+  });
 });

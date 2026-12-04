@@ -17,6 +17,7 @@ export class MissionService {
 
   apiSubscription: Subscription;
   missionList: BehaviorSubject<Mission[]> = new BehaviorSubject(null);
+  missionError: BehaviorSubject<string> = new BehaviorSubject(null);
   selectedMission: BehaviorSubject<Mission> = new BehaviorSubject(null);
 
   constructor(
@@ -28,6 +29,10 @@ export class MissionService {
 
   public getMissionList(): Observable<Mission[]> {
     return this.missionList.asObservable();
+  }
+
+  public getMissionError(): Observable<string> {
+    return this.missionError.asObservable();
   }
 
   private setMissionList(list: Mission[]): void {
@@ -101,9 +106,16 @@ export class MissionService {
   }
 
   private renewApiSubscription(): void {
-    this.apiSubscription = this.getMissionsFromAPI().subscribe((missions) => {
-      this.setMissionList(missions);
-    });
+    this.apiSubscription = this.getMissionsFromAPI().subscribe(
+      (missions) => {
+        this.missionError.next(null);
+        this.setMissionList(missions);
+      },
+      err => {
+        console.error('Failed to load missions', err);
+        this.missionError.next(this.formatHttpError(err, 'load missions'));
+      }
+    );
   }
 
   /**
@@ -376,6 +388,18 @@ export class MissionService {
     this.http.post(environment.MISSIONS.API_URL + 'new', mission).subscribe(
       data => {
         console.log(data);
+        this.missionError.next(null);
+        this.renewApiSubscription();
+      },
+      err => {
+        if (err && err.status >= 200 && err.status < 300) {
+          this.missionError.next(null);
+          this.renewApiSubscription();
+          return;
+        }
+        console.error('Failed to create mission', err);
+        this.missionError.next(this.formatHttpError(err, 'create mission'));
+        this.renewApiSubscription();
       }
     );
   }
@@ -384,6 +408,16 @@ export class MissionService {
     this.http.post(environment.MISSIONS.API_URL + 'delete', mission).subscribe(
       data => {
         console.log(data);
+        this.handleDeleteSuccess(mission);
+      },
+      err => {
+        if (err && err.status >= 200 && err.status < 300) {
+          this.handleDeleteSuccess(mission);
+          return;
+        }
+        console.error('Failed to delete mission', err);
+        this.missionError.next(this.formatHttpError(err, 'delete mission'));
+        this.renewApiSubscription();
       }
     );
   }
@@ -392,8 +426,45 @@ export class MissionService {
     this.http.post(environment.MISSIONS.API_URL + 'update', mission).subscribe(
       data => {
         console.log(data);
+        this.missionError.next(null);
+      },
+      err => {
+        if (err && err.status >= 200 && err.status < 300) {
+          this.missionError.next(null);
+          return;
+        }
+        console.error('Failed to update mission', err);
+        this.missionError.next(this.formatHttpError(err, 'update mission'));
       }
     );
+  }
+
+  private handleDeleteSuccess(mission: Mission): void {
+    this.missionError.next(null);
+    const currentList = this.missionList.getValue();
+    if (Array.isArray(currentList)) {
+      const nextList = currentList.filter(item => !(
+        (mission && mission._id && item._id === mission._id) || item === mission
+      ));
+      this.setMissionList(nextList);
+    }
+    this.renewApiSubscription();
+  }
+
+  private formatHttpError(err: any, action: string): string {
+    if (err && err.error) {
+      if (typeof err.error === 'object' && typeof err.error.error === 'string' && err.error.error.trim()) {
+        return `Failed to ${action}: ${err.error.error.trim()}`;
+      }
+      if (typeof err.error === 'object' && typeof err.error.message === 'string' && err.error.message.trim()) {
+        return `Failed to ${action}: ${err.error.message.trim()}`;
+      }
+    }
+    if (err && err.status) {
+      const statusText = err.statusText ? ` ${err.statusText}` : '';
+      return `Failed to ${action} (HTTP ${err.status}${statusText}).`;
+    }
+    return `Failed to ${action}. Check backend connectivity.`;
   }
 
 }

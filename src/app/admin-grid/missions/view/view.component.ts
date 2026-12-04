@@ -32,7 +32,9 @@ export interface MissionShuttleDisplayEntry {
 export class MissionsViewComponent implements OnInit, OnDestroy {
 
   missionList: Mission[];
+  missionError: string;
   missionSubscription: Subscription;
+  missionErrorSubscription: Subscription;
   shuttleSubscription: Subscription;
   shuttleList: Shuttle[] = [];
 
@@ -57,6 +59,9 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.missionSubscription = this.missionService.getMissionList().subscribe(missions => {
       this.missionList = this.missionService.sortMissions(missions);
+    });
+    this.missionErrorSubscription = this.missionService.getMissionError().subscribe(err => {
+      this.missionError = err;
     });
     this.shuttleSubscription = this.shuttleService.getShuttleList().subscribe(shuttles => {
       this.shuttleList = shuttles || [];
@@ -92,11 +97,12 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   }
 
   isStatusBriefing(mission: Mission): boolean {
-    return this.getDisplayStatus(mission).toLowerCase().indexOf('briefing planned') === 0;
+    return this.getDisplayStatus(mission).toLowerCase().indexOf('briefing') === 0;
   }
 
   isStatusReadyToDepart(mission: Mission): boolean {
-    return this.getDisplayStatus(mission).toLowerCase().indexOf('ready to depart') === 0;
+    const status = this.getDisplayStatus(mission).toLowerCase();
+    return status.indexOf('ready to depart') === 0 || status.indexOf('departing soon') === 0;
   }
 
   isStatus(mission: Mission, expected: string): boolean {
@@ -288,12 +294,21 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   }
 
   deleteMission(mission: Mission): void {
-    if (this.isStatus(mission, 'Departed')) {
-      const matched = this.findMatchingShuttles(this.missionService.getMissionShuttleAssignments(mission));
-      if (matched.length > 0) {
-        this.openShuttleReleaseDialog(mission, matched.map(m => m.shuttle), 'delete');
-        return;
-      }
+    const matched = this.findMatchingShuttles(this.missionService.getMissionShuttleAssignments(mission));
+    if (this.isStatus(mission, 'Departed') && matched.length > 0) {
+      this.openShuttleReleaseDialog(mission, matched.map(m => m.shuttle), 'delete');
+      return;
+    }
+    if ((this.isStatusBriefing(mission) || this.isStatusReadyToDepart(mission)) && matched.length > 0) {
+      const clearAssignment = { assignedToId: null, assignedToName: null };
+      matched.forEach(({ shuttle }) => {
+        this.shuttleService.updateShuttleStatus(
+          shuttle,
+          'Ready',
+          'Fully operational',
+          clearAssignment
+        );
+      });
     }
     this.missionService.deleteMission(mission);
   }
@@ -343,6 +358,9 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.missionSubscription) {
       this.missionSubscription.unsubscribe();
+    }
+    if (this.missionErrorSubscription) {
+      this.missionErrorSubscription.unsubscribe();
     }
     if (this.shuttleSubscription) {
       this.shuttleSubscription.unsubscribe();

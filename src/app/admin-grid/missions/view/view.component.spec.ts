@@ -441,4 +441,75 @@ describe('MissionsViewComponent', () => {
       mouse, 'In-Repair', 'Moderate Damage (Quick Fix) (1 hour)', { assignedToId: null, assignedToName: null }
     );
   });
+
+  it('should reset shuttles to Ready/Fully operational on Briefing or Departing Soon delete, and delete Returned directly', () => {
+    const ambrotos = createShuttle('5', 'Ambrotos');
+    ambrotos.status_name = 'Prep';
+    const mouse = createShuttle('3', 'Mouse');
+    mouse.status_name = 'Prep';
+    shuttleService.shuttleList.next([ambrotos, mouse]);
+    fixture.detectChanges();
+
+    spyOn(missionService, 'deleteMission');
+    spyOn(shuttleService, 'updateShuttleStatus');
+
+    // Briefing with multiple shuttles resets every shuttle to Ready / Fully operational and deletes mission
+    const briefingMission = createMission(
+      'Briefing Convoy',
+      '18.05.240NT',
+      13,
+      0,
+      1,
+      'Ambrotos, Mouse',
+      'Briefing Planned at 12:30 - Report to Room A'
+    );
+    briefingMission.shuttles = [
+      { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
+      { shuttle: 'Mouse', pilot1: 'Bob Scout', pilot2: '' }
+    ];
+    component.deleteMission(briefingMission);
+    expect(component.returningMission).toBeNull();
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      ambrotos, 'Ready', 'Fully operational', { assignedToId: null, assignedToName: null }
+    );
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      mouse, 'Ready', 'Fully operational', { assignedToId: null, assignedToName: null }
+    );
+    expect(missionService.deleteMission).toHaveBeenCalledWith(briefingMission);
+
+    // Departing Soon resets assigned shuttle to Ready / Fully operational and deletes mission
+    (shuttleService.updateShuttleStatus as jasmine.Spy).calls.reset();
+    (missionService.deleteMission as jasmine.Spy).calls.reset();
+    const departingSoonMission = createMission(
+      'Prep Run',
+      '18.05.240NT',
+      14,
+      0,
+      1,
+      'Ambrotos',
+      'Ready to Depart - Go to Shuttlebay'
+    );
+    component.deleteMission(departingSoonMission);
+    expect(component.returningMission).toBeNull();
+    expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
+      ambrotos, 'Ready', 'Fully operational', { assignedToId: null, assignedToName: null }
+    );
+    expect(missionService.deleteMission).toHaveBeenCalledWith(departingSoonMission);
+
+    // Returned deletes directly without altering shuttle status
+    (shuttleService.updateShuttleStatus as jasmine.Spy).calls.reset();
+    (missionService.deleteMission as jasmine.Spy).calls.reset();
+    const returnedMission = createMission('Finished Run', '18.05.240NT', 15, 0, 1, 'Ambrotos', 'Returned');
+    component.deleteMission(returnedMission);
+    expect(component.returningMission).toBeNull();
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+    expect(missionService.deleteMission).toHaveBeenCalledWith(returnedMission);
+
+    // Surfaces mission API errors in the admin view
+    missionService.missionError.next('Failed to delete mission (HTTP 502 Proxy Error).');
+    fixture.detectChanges();
+    const errorEl: HTMLElement = fixture.nativeElement.querySelector('.missions__error');
+    expect(errorEl).toBeTruthy();
+    expect(errorEl.textContent).toContain('502 Proxy Error');
+  });
 });
