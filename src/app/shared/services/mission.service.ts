@@ -105,10 +105,12 @@ export class MissionService {
     this.renewApiSubscription();
   }
 
-  private renewApiSubscription(): void {
+  private renewApiSubscription(clearError = true): void {
     this.apiSubscription = this.getMissionsFromAPI().subscribe(
       (missions) => {
-        this.missionError.next(null);
+        if (clearError) {
+          this.missionError.next(null);
+        }
         this.setMissionList(missions);
       },
       err => {
@@ -399,15 +401,22 @@ export class MissionService {
         }
         console.error('Failed to create mission', err);
         this.missionError.next(this.formatHttpError(err, 'create mission'));
-        this.renewApiSubscription();
+        this.renewApiSubscription(false);
       }
     );
   }
 
   public deleteMission(mission: Mission): void {
-    this.http.post(environment.MISSIONS.API_URL + 'delete', mission).subscribe(
+    const payload = mission && mission._id ? { _id: mission._id } : mission;
+    this.http.post(environment.MISSIONS.API_URL + 'delete', payload).subscribe(
       data => {
         console.log(data);
+        if (this.isDeleteNoOpResponse(data)) {
+          console.error('Delete mission matched no records', data);
+          this.missionError.next('Failed to delete mission: no matching record was deleted on the server.');
+          this.renewApiSubscription(false);
+          return;
+        }
         this.handleDeleteSuccess(mission);
       },
       err => {
@@ -417,9 +426,16 @@ export class MissionService {
         }
         console.error('Failed to delete mission', err);
         this.missionError.next(this.formatHttpError(err, 'delete mission'));
-        this.renewApiSubscription();
+        this.renewApiSubscription(false);
       }
     );
+  }
+
+  private isDeleteNoOpResponse(data: any): boolean {
+    if (!data || typeof data !== 'object') {
+      return false;
+    }
+    return data.deletedCount === 0 || data.n === 0 || data.ok === false;
   }
 
   public updateMission(mission: Mission): void {

@@ -473,27 +473,40 @@ describe('Service: MissionService', () => {
     ]);
   });
 
-  it('should remove mission and refresh list on delete success, and surface errors on failure', () => {
+  it('should delete by _id, remove mission on success, and preserve errors on no-op or HTTP failure', () => {
     const m1 = buildMission({ _id: 'm1', title: 'Keep' });
-    const m2 = buildMission({ _id: 'm2', title: 'Delete Me', status: 'Returned' });
+    const m2 = buildMission({
+      _id: 'm2',
+      title: 'Delete Me',
+      status: 'Returned',
+      returnedTime: new Date(2026, 11, 11, 22, 0, 0, 0)
+    });
     service.missionList.next([m1, m2]);
 
     service.deleteMission(m2);
     const delReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'delete');
     expect(delReq.request.method).toEqual('POST');
-    expect(delReq.request.body).toBe(m2);
-    delReq.flush({ ok: true });
+    expect(delReq.request.body).toEqual({ _id: 'm2' });
+    delReq.flush({ ok: true, deletedCount: 1 });
 
     expect(service.missionList.getValue().map(m => m._id)).toEqual(['m1']);
     expect(service.missionError.getValue()).toBeNull();
     httpMock.expectOne(environment.MISSIONS.API_URL).flush([m1]);
 
-    // Non-2xx error surfaces missionError and refreshes authoritative list
+    // No-op 200 response surfaces an error and keeps it visible after re-sync
+    service.deleteMission(m1);
+    const noopReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'delete');
+    noopReq.flush({ ok: 1, deletedCount: 0 });
+    expect(service.missionError.getValue()).toContain('no matching record was deleted');
+    httpMock.expectOne(environment.MISSIONS.API_URL).flush([m1]);
+    expect(service.missionError.getValue()).toContain('no matching record was deleted');
+
+    // Non-2xx error surfaces missionError and preserves it after refreshing authoritative list
     service.deleteMission(m1);
     const failReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'delete');
     failReq.flush('Proxy Error', { status: 502, statusText: 'Proxy Error' });
     expect(service.missionError.getValue()).toContain('502');
     httpMock.expectOne(environment.MISSIONS.API_URL).flush([m1]);
-    expect(service.missionError.getValue()).toBeNull();
+    expect(service.missionError.getValue()).toContain('502');
   });
 });

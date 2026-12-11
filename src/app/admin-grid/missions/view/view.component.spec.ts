@@ -496,11 +496,17 @@ describe('MissionsViewComponent', () => {
     );
     expect(missionService.deleteMission).toHaveBeenCalledWith(departingSoonMission);
 
-    // Returned deletes directly without altering shuttle status
+    // Returned deletes directly via DELETE button click without altering shuttle status
     (shuttleService.updateShuttleStatus as jasmine.Spy).calls.reset();
     (missionService.deleteMission as jasmine.Spy).calls.reset();
     const returnedMission = createMission('Finished Run', '18.05.240NT', 15, 0, 1, 'Ambrotos', 'Returned');
-    component.deleteMission(returnedMission);
+    returnedMission.returnedTime = new Date(2026, 11, 11, 22, 0, 0, 0);
+    missionService.missionList.next([returnedMission]);
+    fixture.detectChanges();
+    const deleteButtons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.btn--orange'));
+    const deleteBtn = deleteButtons.find(btn => btn.textContent.trim() === 'DELETE');
+    expect(deleteBtn).toBeTruthy();
+    deleteBtn.click();
     expect(component.returningMission).toBeNull();
     expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
     expect(missionService.deleteMission).toHaveBeenCalledWith(returnedMission);
