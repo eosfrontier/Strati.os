@@ -1,0 +1,62 @@
+<div class="shuttles">
+  <p *ngIf="shuttleError" class="shuttles__error">{{ shuttleError }}</p>
+
+  <ng-container *ngIf="baseGroups.length > 0">
+    <div class="shuttles__header">
+      <div class="shuttles__col shuttles__col--name">
+        <fa-icon [icon]="faChevronDown"></fa-icon>&nbsp;&nbsp;Shuttle
+      </div>
+      <div class="shuttles__col shuttles__col--class no-mobile">Class</div>
+      <div class="shuttles__col no-mobile">Type</div>
+      <div class="shuttles__col shuttles__col--cap no-mobile text-right">Capacity</div>
+      <div class="shuttles__col no-mobile">Assigned To</div>
+      <div class="shuttles__col">Status</div>
+      <div class="shuttles__col shuttles__col--condition">Condition</div>
+    </div>
+
+    <section class="base-group" *ngFor="let baseGroup of baseGroups">
+      <div class="base-group__header">
+        <h2 class="base-group__title">{{ baseGroup.base }}</h2>
+        <span class="group-count">{{ baseGroup.count }}</span>
+      </div>
+
+      <div class="status-group" *ngFor="let statusGroup of baseGroup.statuses" [ngClass]="statusGroup.accentClass">
+        <div class="status-group__header">
+          <span class="status-group__label">{{ statusGroup.status }}</span>
+          <span class="group-count">{{ statusGroup.count }}</span>
+        </div>
+
+        <div class="condition-group" *ngFor="let conditionGroup of statusGroup.conditions">
+          <div class="condition-group__header" [class.condition-group__header--grounded]="!conditionGroup.isFlyable">
+            <span class="condition-group__label">{{ conditionGroup.condition }}</span>
+            <span class="group-count group-count--subtle">{{ conditionGroup.shuttles.length }}</span>
+          </div>
+
+          <div *ngFor="let shuttle of conditionGroup.shuttles"
+            [ngClass]="getRowAccentClass(shuttle)"
+            class="shuttles__entry">
+            <div class="shuttles__col shuttles__col--name">
+              <div class="status-ball"></div>&nbsp;{{ shuttle.name }}
+              <span class="serial" *ngIf="shuttle.serial_number">({{ shuttle.serial_number }})</span>
+            </div>
+            <div class="shuttles__col shuttles__col--class no-mobile">{{ shuttle.class || '-' }}</div>
+            <div class="shuttles__col no-mobile">{{ shuttle.type || '-' }}</div>
+            <div class="shuttles__col shuttles__col--cap no-mobile text-right">{{ shuttle.capacity || '-' }}</div>
+            <div class="shuttles__col no-mobile shuttle-assigned">{{ getAssignedPilotsDisplay(shuttle) }}</div>
+            <div class="shuttles__col shuttle-status" [ngClass]="statusGroup.accentClass">{{ shuttle.status_name || '-' }}</div>
+            <div class="shuttles__col shuttles__col--condition shuttle-condition"
+              [class.condition--grounded]="!conditionGroup.isFlyable">
+              {{ shuttle.state || '-' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+</div>
+
+<h1 *ngIf="baseGroups.length === 0 && !shuttleError" class="shuttles__null">
+  NO SHUTTLES REGISTERED.
+  <br />
+  PLEASE STAND BY.
+</h1>

@@ -1,4 +1,4 @@
-<form [formGroup]="loginForm" class="form__group" (ngSubmit)="onSubmit()">
+<form [formGroup]="loginForm" class="form__group login-panel" (ngSubmit)="onSubmit()">
 
   <h2>
     <fa-icon [icon]="faLock"></fa-icon>&nbsp;Login Required.
@@ -7,14 +7,34 @@
   <div class="form__item">
     <label for="login">Enter code below.</label>
     <div class="form__input" [ngClass]="fieldCss(login)">
-      <input type="number" formControlName="login" id="login" name="login" placeholder="00000"
-        onkeypress="return event.charCode >= 48 && event.charCode <= 57" pattern="[0-9]*" inputmode="numeric" />
+      <input #loginInput type="text" formControlName="login" id="login" name="login" placeholder="00000"
+        pattern="[0-9]*" inputmode="numeric" autocomplete="off" autofocus
+        (keydown)="onKeyDown($event)" (input)="onInputChange()" />
     </div>
     <app-form-error-field [displayError]="isValid(login)" errorMsg='Code required.'>
     </app-form-error-field>
   </div>
 
-  <div class="form__item">
+  <div class="keypad" role="group" aria-label="Numeric keypad">
+    <button type="button" class="keypad__key" *ngFor="let digit of keypadDigits"
+      (mousedown)="$event.preventDefault()" (click)="appendDigit(digit)">
+      {{ digit }}
+    </button>
+    <button type="button" class="keypad__key keypad__key--action keypad__key--clear"
+      (mousedown)="$event.preventDefault()" (click)="clearCode()" aria-label="Clear code">
+      CLR
+    </button>
+    <button type="button" class="keypad__key"
+      (mousedown)="$event.preventDefault()" (click)="appendDigit('0')">
+      0
+    </button>
+    <button type="button" class="keypad__key keypad__key--action keypad__key--backspace"
+      (mousedown)="$event.preventDefault()" (click)="backspace()" aria-label="Backspace">
+      <fa-icon [icon]="faBackspace"></fa-icon>
+    </button>
+  </div>
+
+  <div class="form__item login-panel__submit">
     <button type="submit" [disabled]="!loginForm.valid" class="btn" [ngClass]="{ 'btn--orange' : submitAttempted }">
       AUTHENTICATE
     </button>

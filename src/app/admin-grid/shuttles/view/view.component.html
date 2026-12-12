@@ -1,0 +1,75 @@
+<div class="shuttles">
+
+  <div class="shuttles__header">
+    <h2>Shuttlebay</h2>
+    <button (click)="addShuttle()" class="btn btn--green">+ ADD SHUTTLE</button>
+  </div>
+
+  <p *ngIf="shuttleError" class="shuttles__error">{{ shuttleError }}</p>
+
+  <ng-container *ngIf="shuttleList && shuttleList.length > 0">
+    <div class="shuttles__row" *ngFor="let shuttle of shuttleList | orderBy: 'name'"
+      [ngClass]="getStatusClass(shuttle)">
+
+      <div class="shuttles__row__bar">
+
+        <div class="shuttles__row__block" style="flex: 2;">
+          <span class="desc">Name:</span><br />{{ shuttle.name }}
+          <span class="desc" *ngIf="shuttle.serial_number">&nbsp;({{ shuttle.serial_number }})</span>
+        </div>
+
+        <div class="shuttles__row__block" style="flex: 2;">
+          <span class="desc">Class:</span><br />{{ shuttle.class }}
+        </div>
+
+        <div class="shuttles__row__block">
+          <span class="desc">Status:</span><br />
+          <select class="status-select" [attr.aria-label]="'Status for ' + shuttle.name"
+            [ngModel]="shuttle.status_name || ''" (ngModelChange)="onStatusChange(shuttle, $event)">
+            <option *ngFor="let statusName of getStatusOptions(shuttle)" [value]="statusName">{{ statusName }}</option>
+          </select>
+        </div>
+
+        <div class="shuttles__row__block shuttles__row__buttons" style="text-align: right;">
+          <button *ngIf="!isReady(shuttle)" (click)="markReady(shuttle)" class="btn btn--green btn--ready">MARK READY</button>
+          <button (click)="selectShuttle(shuttle)" class="btn btn--green">EDIT</button>
+        </div>
+
+      </div>
+
+      <div class="shuttles__row__bar">
+
+        <div class="shuttles__row__block" style="flex: 2;">
+          <span class="desc">Type:</span><br />{{ shuttle.type || '-' }}
+        </div>
+
+        <div class="shuttles__row__block">
+          <span class="desc">Base:</span><br />{{ shuttle.base || '-' }}
+        </div>
+
+        <div class="shuttles__row__block">
+          <span class="desc">Capacity:</span><br />{{ shuttle.capacity || '-' }}
+        </div>
+
+        <div class="shuttles__row__block" style="flex: 2;">
+          <span class="desc">Condition:</span><br />
+          <select class="state-select" [attr.aria-label]="'Condition for ' + shuttle.name"
+            [ngModel]="shuttle.state || ''" (ngModelChange)="onStateChange(shuttle, $event)">
+            <option *ngFor="let stateName of getStateOptions(shuttle)" [value]="stateName">{{ stateName }}</option>
+          </select>
+        </div>
+
+        <div class="shuttles__row__block" style="text-align: right;">
+          <button (click)="deleteShuttle(shuttle)" class="btn btn--orange">DELETE</button>
+        </div>
+
+      </div>
+
+    </div>
+  </ng-container>
+
+  <h2 *ngIf="!shuttleList || shuttleList.length === 0" class="shuttles__null">
+    No shuttles registered.
+  </h2>
+
+</div>

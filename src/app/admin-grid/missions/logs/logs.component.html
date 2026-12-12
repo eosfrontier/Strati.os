@@ -1,0 +1,239 @@
+<div class="mission-logs">
+
+  <div class="mission-logs__top">
+    <h2>Mission Logs</h2>
+    <span class="mission-logs__count" *ngIf="filteredLogs.length > 0">
+      Showing {{ pageStartIndex }}&ndash;{{ pageEndIndex }} of {{ filteredLogs.length }} archived mission{{ filteredLogs.length === 1 ? '' : 's' }}
+    </span>
+    <span class="mission-logs__count" *ngIf="filteredLogs.length === 0">
+      0 archived missions
+    </span>
+  </div>
+
+  <div class="mission-logs__controls">
+    <div class="mission-logs__control mission-logs__control--search">
+      <label for="log-search">Filter / Search</label>
+      <input type="text" id="log-search" name="logSearch"
+        [(ngModel)]="searchTerm" (ngModelChange)="onFilterChange()"
+        placeholder="Title, code, CO, goal, shuttle, pilot, AAR..." />
+    </div>
+
+    <div class="mission-logs__control">
+      <label for="log-type-filter">Type</label>
+      <select id="log-type-filter" name="logTypeFilter"
+        [(ngModel)]="selectedType" (ngModelChange)="onFilterChange()">
+        <option value="">All Types</option>
+        <option *ngFor="let typeOpt of availableTypes" [value]="typeOpt">{{ typeOpt }}</option>
+      </select>
+    </div>
+
+    <div class="mission-logs__control">
+      <label for="log-travel-filter">Travel Method</label>
+      <select id="log-travel-filter" name="logTravelFilter"
+        [(ngModel)]="selectedTravelMethod" (ngModelChange)="onFilterChange()">
+        <option value="">All Travel Methods</option>
+        <option *ngFor="let travelOpt of availableTravelMethods" [value]="travelOpt">{{ travelOpt }}</option>
+      </select>
+    </div>
+
+    <div class="mission-logs__control">
+      <label for="log-sort-field">Sort By</label>
+      <div class="mission-logs__sort-row">
+        <select id="log-sort-field" name="logSortField"
+          [(ngModel)]="sortField" (ngModelChange)="onSortFieldChange()">
+          <option value="archivedTime">Archived Date</option>
+          <option value="icdate">IC Date</option>
+          <option value="title">Title</option>
+          <option value="iccMissionCode">ICC Code</option>
+          <option value="type">Type</option>
+          <option value="xo">CO</option>
+          <option value="travelMethod">Travel Method</option>
+        </select>
+        <button type="button" class="btn btn--sort-dir" (click)="toggleSortDirection()"
+          [attr.aria-label]="'Toggle sort direction, currently ' + sortDirection">
+          {{ sortDirection === 'asc' ? 'ASC ▲' : 'DESC ▼' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="mission-logs__control mission-logs__control--toggle">
+      <label class="aar-checkbox">
+        <input type="checkbox" id="log-aar-only" name="logAarOnly"
+          [(ngModel)]="onlyWithAar" (ngModelChange)="onFilterChange()" />
+        <span>Has AAR</span>
+      </label>
+      <button type="button" *ngIf="hasActiveFilters" class="btn btn--orange btn--clear"
+        (click)="clearFilters()">
+        CLEAR
+      </button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="pagedLogs.length > 0; else emptyLogs">
+    <div class="mission-logs__header">
+      <button type="button" class="mission-logs__col mission-logs__col--title" (click)="sortByColumn('title')">
+        Title{{ getSortIndicator('title') }}
+      </button>
+      <button type="button" class="mission-logs__col mission-logs__col--code no-mobile" (click)="sortByColumn('iccMissionCode')">
+        ICC Code{{ getSortIndicator('iccMissionCode') }}
+      </button>
+      <button type="button" class="mission-logs__col no-mobile" (click)="sortByColumn('type')">
+        Type{{ getSortIndicator('type') }}
+      </button>
+      <button type="button" class="mission-logs__col no-mobile" (click)="sortByColumn('xo')">
+        CO{{ getSortIndicator('xo') }}
+      </button>
+      <button type="button" class="mission-logs__col no-mobile" (click)="sortByColumn('travelMethod')">
+        Travel Method{{ getSortIndicator('travelMethod') }}
+      </button>
+      <div class="mission-logs__col mission-logs__col--aar no-mobile">AAR</div>
+      <button type="button" class="mission-logs__col text-right ic-date" (click)="sortByColumn('icdate')">
+        IC Date{{ getSortIndicator('icdate') }}
+      </button>
+      <div class="mission-logs__col text-right departure-time">Departing</div>
+    </div>
+
+    <div class="mission-logs__list">
+      <div *ngFor="let mission of pagedLogs" [ngClass]="mission.colorcode"
+        class="mission-logs__entry" tabindex="0" role="button"
+        (click)="openLog(mission)" (keydown.enter)="openLog(mission)" (keydown.space)="openLog(mission); $event.preventDefault()">
+        <div class="mission-logs__col mission-logs__col--title">
+          <div class="status-ball"></div>&nbsp;{{ mission.title }}
+        </div>
+        <div class="mission-logs__col mission-logs__col--code no-mobile">{{ mission.iccMissionCode || '-' }}</div>
+        <div class="mission-logs__col no-mobile">{{ mission.type || '-' }}</div>
+        <div class="mission-logs__col no-mobile">{{ mission.xo || '-' }}</div>
+        <div class="mission-logs__col no-mobile">{{ getTravelMethodDisplay(mission) }}</div>
+        <div class="mission-logs__col mission-logs__col--aar no-mobile">
+          <span class="aar-badge" *ngIf="hasAar(mission)">AAR</span>
+          <span class="aar-none" *ngIf="!hasAar(mission)">-</span>
+        </div>
+        <div class="mission-logs__col text-right ic-date">
+          <ng-container *ngIf="mission.icdate; else noDate">
+            <span *ngIf="getDayOfWeek(mission.icdate) as dayName" class="ic-day">{{ dayName + ' ' }}</span>{{ mission.icdate }}
+          </ng-container>
+          <ng-template #noDate>-</ng-template>
+        </div>
+        <div class="mission-logs__col text-right departure-time">{{ mission.departureTime | date:'HH:mm' }}</div>
+      </div>
+    </div>
+
+    <div class="mission-logs__pagination">
+      <div class="mission-logs__page-size">
+        <label for="log-page-size">Per page:</label>
+        <select id="log-page-size" name="logPageSize"
+          [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
+          <option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{ size }}</option>
+        </select>
+      </div>
+
+      <div class="mission-logs__page-nav">
+        <button type="button" class="btn btn--page" (click)="goToPage(1)" [disabled]="currentPage <= 1">FIRST</button>
+        <button type="button" class="btn btn--page" (click)="goToPage(currentPage - 1)" [disabled]="currentPage <= 1">PREV</button>
+        <span class="mission-logs__page-info">Page {{ currentPage }} of {{ totalPages }}</span>
+        <button type="button" class="btn btn--page" (click)="goToPage(currentPage + 1)" [disabled]="currentPage >= totalPages">NEXT</button>
+        <button type="button" class="btn btn--page" (click)="goToPage(totalPages)" [disabled]="currentPage >= totalPages">LAST</button>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-template #emptyLogs>
+    <h2 class="mission-logs__null">
+      {{ allLogs.length === 0 ? 'No archived mission logs yet.' : 'No mission logs match the active filters.' }}
+    </h2>
+  </ng-template>
+
+</div>
+
+<div class="log-detail-overlay" *ngIf="selectedLog" (click)="closeLog()">
+  <div class="log-detail-dialog" [ngClass]="selectedLog.colorcode" (click)="$event.stopPropagation()">
+    <div class="log-detail-dialog__header">
+      <div>
+        <h3>{{ selectedLog.title }}</h3>
+        <span class="log-detail-dialog__subtitle">
+          ICC Code: <strong>{{ selectedLog.iccMissionCode || '-' }}</strong>
+          &nbsp;|&nbsp; Status: <strong>Archived</strong>
+          <ng-container *ngIf="selectedLog.archivedTime">
+            &nbsp;|&nbsp; Archived: {{ selectedLog.archivedTime | date:'yyyy-MM-dd HH:mm' }}
+          </ng-container>
+        </span>
+      </div>
+      <button type="button" class="btn btn--close-icon" (click)="closeLog()" aria-label="Close mission log details">
+        <fa-icon [icon]="faTimes"></fa-icon>
+      </button>
+    </div>
+
+    <div class="log-detail-dialog__grid">
+      <div class="log-detail-dialog__field">
+        <span class="desc">Log ID</span>
+        <div class="log-detail-dialog__log-id">{{ selectedLog.missionLogId || selectedLog._id || '-' }}</div>
+      </div>
+
+      <div class="log-detail-dialog__field">
+        <span class="desc">IC Date &amp; Departure</span>
+        <div>
+          <ng-container *ngIf="selectedLog.icdate">
+            <span *ngIf="getDayOfWeek(selectedLog.icdate) as dayName" class="ic-day">{{ dayName + ' ' }}</span>{{ selectedLog.icdate }}&nbsp;
+          </ng-container>
+          {{ selectedLog.departureTime | date:'HH:mm' }}
+        </div>
+      </div>
+
+      <div class="log-detail-dialog__field">
+        <span class="desc">Type</span>
+        <div>{{ selectedLog.type || '-' }}</div>
+      </div>
+
+      <div class="log-detail-dialog__field">
+        <span class="desc">Mission Leader (CO)</span>
+        <div>{{ selectedLog.xo || '-' }}</div>
+      </div>
+
+      <div class="log-detail-dialog__field">
+        <span class="desc">Authorised</span>
+        <div>
+          {{ selectedLog.authorised ? 'YES' : 'NO' }}
+          <ng-container *ngIf="selectedLog.authorisedby"> ({{ selectedLog.authorisedby }})</ng-container>
+        </div>
+      </div>
+
+      <div class="log-detail-dialog__field">
+        <span class="desc">Priority</span>
+        <div>{{ selectedLog.priority !== undefined && selectedLog.priority !== null ? selectedLog.priority : '-' }}</div>
+      </div>
+
+      <div class="log-detail-dialog__field">
+        <span class="desc">Travel Method</span>
+        <ng-container *ngIf="getShuttleEntries(selectedLog) as shuttleEntries">
+          <div *ngIf="shuttleEntries.length > 0; else nonShuttleDetail" class="detail-shuttle-list">
+            <div *ngFor="let entry of shuttleEntries">
+              <strong class="detail-shuttle-list__name">{{ entry.shuttle }}</strong><ng-container *ngIf="entry.pilots">: {{ entry.pilots }}</ng-container>
+            </div>
+          </div>
+          <ng-template #nonShuttleDetail>
+            <div>{{ getTravelMethodDisplay(selectedLog) }}</div>
+          </ng-template>
+        </ng-container>
+      </div>
+    </div>
+
+    <div class="log-detail-dialog__section">
+      <span class="desc">Mission Goal</span>
+      <p class="log-detail-dialog__text">{{ selectedLog.goal || '-' }}</p>
+    </div>
+
+    <div class="log-detail-dialog__section log-detail-dialog__aar">
+      <span class="desc">After Action Report (AAR)</span>
+      <div class="log-detail-dialog__aar-body" *ngIf="hasAar(selectedLog); else noAarRecorded">
+        {{ selectedLog.aar }}
+      </div>
+      <ng-template #noAarRecorded>
+        <p class="log-detail-dialog__aar-empty">No after action report recorded.</p>
+      </ng-template>
+    </div>
+
+    <div class="log-detail-dialog__buttons">
+      <button type="button" class="btn btn--green" (click)="closeLog()">CLOSE</button>
+    </div>
+  </div>
+</div>

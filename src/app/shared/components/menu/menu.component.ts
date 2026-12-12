@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { Subscription } from 'rxjs';
-import { faBroadcastTower, faLock, faLockOpen, faProjectDiagram } from '@fortawesome/free-solid-svg-icons';
+import { faBroadcastTower, faLock, faLockOpen, faPlaneDeparture, faProjectDiagram } from '@fortawesome/free-solid-svg-icons';
 
 @Component({
   selector: 'app-menu',
@@ -12,10 +12,11 @@ export class MenuComponent implements OnInit, OnDestroy {
   loggedIn: boolean;
   loginSubscription$: Subscription;
 
-  faProjectDiagram = faProjectDiagram
-  faBroadcastTower = faBroadcastTower
-  faLock = faLock
-  faLockOpen = faLockOpen
+  faProjectDiagram = faProjectDiagram;
+  faBroadcastTower = faBroadcastTower;
+  faPlaneDeparture = faPlaneDeparture;
+  faLock = faLock;
+  faLockOpen = faLockOpen;
 
   constructor(private authService: AuthService) { }
 

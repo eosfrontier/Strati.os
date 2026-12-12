@@ -1,6 +1,8 @@
+<p *ngIf="missionError" class="missions__error">{{ missionError }}</p>
+
 <div *ngIf="missionList && missionList.length > 0" class="missions">
 
-  <div class="missions__row" *ngFor="let mission of missionList | orderBy: 'priority' : reverse"
+  <div class="missions__row" *ngFor="let mission of missionList"
     [ngClass]="mission.colorcode">
 
     <div class="missions__row__bar">
@@ -9,9 +11,30 @@
         <span class="desc">Title:</span><br />{{ mission.title }}
       </div>
 
+      <div class="missions__row__block icc-code-col">
+        <span class="desc">ICC Mission Code:</span><br />{{ mission.iccMissionCode || '-' }}
+      </div>
+
       <div class="missions__row__block">
         <span class="desc">Departing:</span>
-        <br />{{ mission.departureTime | date:'HH:mm' }}
+        <br /><ng-container *ngIf="mission.icdate">{{ mission.icdate }}&nbsp;</ng-container>{{ mission.departureTime | date:'HH:mm' }}
+      </div>
+
+      <div class="missions__row__block shuttle-col">
+        <span class="desc">Travel method:</span>
+        <ng-container *ngIf="getShuttleDisplayEntries(mission) as shuttleEntries">
+          <ng-container *ngIf="shuttleEntries.length > 0; else nonShuttleTravel">
+            <div class="shuttle-list__heading">Shuttle(s):</div>
+            <div class="shuttle-list">
+              <div class="shuttle-list__entry" *ngFor="let entry of shuttleEntries; trackBy: trackByShuttleName">
+                <strong class="shuttle-list__name">{{ entry.shuttle }}</strong><ng-container *ngIf="entry.pilots">: {{ entry.pilots }}</ng-container>
+              </div>
+            </div>
+          </ng-container>
+          <ng-template #nonShuttleTravel>
+            <br />{{ getTravelMethodDisplay(mission) }}
+          </ng-template>
+        </ng-container>
       </div>
 
       <div class="missions__row__block" style="text-align: right;">
@@ -22,7 +45,7 @@
 
     <div class="missions__row__bar">
 
-      <div class="missions__row__block" style="flex: 2;">
+      <div class="missions__row__block" style="flex: 3;">
         <span class="desc">Goal:</span><br />{{ mission.goal }}
       </div>
 
@@ -30,10 +53,33 @@
         <span class="desc">Type:</span><br />{{ mission.type }}
       </div>
 
-      <div class="missions__row__block" style="text-align: right;">
-        <button (click)="deleteMission(mission);" class="btn btn--orange">DELETE</button>
+      <div class="missions__row__block status-col">
+        <span class="desc">Status:</span><br />{{ getDisplayStatus(mission) || '-' }}
       </div>
 
+      <div class="missions__row__block" style="text-align: right;">
+        <button (click)="openArchiveDialog(mission);" class="btn btn--orange btn--archive">ARCHIVE TO MISSION LOG</button>
+      </div>
+
+    </div>
+
+    <div class="missions__row__actions">
+      <button (click)="openBriefingDialog(mission)" class="btn btn--status"
+        [ngClass]="{ 'is-active': isStatusBriefing(mission) }">
+        BRIEFING
+      </button>
+      <button (click)="markDepartingSoon(mission)" class="btn btn--status btn--yellow"
+        [ngClass]="{ 'is-active': isStatusReadyToDepart(mission) }">
+        DEPARTING SOON
+      </button>
+      <button (click)="markDeparted(mission)" class="btn btn--status"
+        [ngClass]="{ 'is-active': isStatus(mission, 'Departed') }">
+        DEPARTED
+      </button>
+      <button (click)="markReturned(mission)" class="btn btn--status btn--green"
+        [ngClass]="{ 'is-active': isStatus(mission, 'Returned') }">
+        RETURNED
+      </button>
     </div>
 
   </div>
@@ -43,3 +89,146 @@
 <h2 *ngIf="!missionList || missionList.length === 0" class="missions__null">
   No active missions.
 </h2>
+
+<div class="return-dialog-overlay" *ngIf="returningMission && returningShuttleEntries.length > 0">
+  <div class="return-dialog">
+    <h3>Mission Returned: {{ returningMission.title }}</h3>
+    <p *ngIf="returningShuttleEntries.length === 1">
+      Select post-mission status for shuttle <strong>{{ returningShuttleEntries[0].shuttle.name }}</strong>:
+    </p>
+    <p *ngIf="returningShuttleEntries.length > 1">
+      Select post-mission status and condition for each shuttle assigned to this mission:
+    </p>
+
+    <div class="return-dialog__shuttle-group" *ngFor="let entry of returningShuttleEntries; let i = index">
+      <h4 *ngIf="returningShuttleEntries.length > 1" class="return-dialog__shuttle-name">{{ entry.shuttle.name }}</h4>
+
+      <div class="return-dialog__field">
+        <label [attr.for]="i === 0 ? 'return-shuttle-status' : 'return-shuttle-status-' + i">Shuttle status</label>
+        <select [attr.id]="i === 0 ? 'return-shuttle-status' : 'return-shuttle-status-' + i"
+          [attr.name]="'returnShuttleStatus' + i"
+          [ngModel]="entry.status" (ngModelChange)="onEntryStatusChange(entry, $event)">
+          <option *ngFor="let opt of returnStatusOptions" [value]="opt">{{ opt }}</option>
+        </select>
+      </div>
+
+      <div class="return-dialog__field" *ngIf="shouldShowConditionFor(entry)">
+        <label [attr.for]="i === 0 ? 'return-shuttle-state' : 'return-shuttle-state-' + i">Shuttle condition</label>
+        <select [attr.id]="i === 0 ? 'return-shuttle-state' : 'return-shuttle-state-' + i"
+          [attr.name]="'returnShuttleState' + i"
+          [(ngModel)]="entry.state">
+          <option *ngFor="let stateOpt of getAvailableStateOptionsFor(entry)" [value]="stateOpt">{{ stateOpt }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmReturn()" class="btn btn--green">CONFIRM RETURN</button>
+      <button (click)="cancelReturn()" class="btn btn--orange">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="return-dialog-overlay" *ngIf="archivingMission">
+  <div class="return-dialog archive-dialog" [class.return-dialog--delete]="archivingShuttleEntries.length > 0">
+    <h3 [class.warning]="archivingShuttleEntries.length > 0">Archive to Mission Log: {{ archivingMission.title }}</h3>
+
+    <ng-container *ngIf="archivingShuttleEntries.length > 0">
+      <p *ngIf="archivingShuttleEntries.length === 1">
+        This mission is currently in <strong>Departed</strong> status with shuttle
+        <strong>{{ archivingShuttleEntries[0].shuttle.name }}</strong> assigned. Choose the new status and condition
+        for the shuttle to release it when archiving:
+      </p>
+      <p *ngIf="archivingShuttleEntries.length > 1">
+        This mission is currently in <strong>Departed</strong> status with multiple shuttles assigned. Choose the new
+        status and condition for each shuttle to release them when archiving:
+      </p>
+
+      <div class="return-dialog__shuttle-group" *ngFor="let entry of archivingShuttleEntries; let i = index">
+        <h4 *ngIf="archivingShuttleEntries.length > 1" class="return-dialog__shuttle-name">{{ entry.shuttle.name }}</h4>
+
+        <div class="return-dialog__field">
+          <label [attr.for]="'archive-shuttle-status-' + i">Shuttle status</label>
+          <select [attr.id]="'archive-shuttle-status-' + i"
+            [attr.name]="'archiveShuttleStatus' + i"
+            [ngModel]="entry.status" (ngModelChange)="onEntryStatusChange(entry, $event)">
+            <option *ngFor="let opt of returnStatusOptions" [value]="opt">{{ opt }}</option>
+          </select>
+        </div>
+
+        <div class="return-dialog__field" *ngIf="shouldShowConditionFor(entry)">
+          <label [attr.for]="'archive-shuttle-state-' + i">Shuttle condition</label>
+          <select [attr.id]="'archive-shuttle-state-' + i"
+            [attr.name]="'archiveShuttleState' + i"
+            [(ngModel)]="entry.state">
+            <option *ngFor="let stateOpt of getAvailableStateOptionsFor(entry)" [value]="stateOpt">{{ stateOpt }}</option>
+          </select>
+        </div>
+      </div>
+    </ng-container>
+
+    <p class="archive-dialog__notice" *ngIf="archivingAutoResetShuttles.length > 0">
+      Assigned shuttle{{ archivingAutoResetShuttles.length > 1 ? 's' : '' }}
+      (<strong>{{ getArchivingAutoResetShuttleNames() }}</strong>) will automatically be reset to
+      <strong>Ready / Fully operational</strong>.
+    </p>
+
+    <div class="return-dialog__field">
+      <label for="archive-aar">After Action Report (AAR)</label>
+      <textarea id="archive-aar" name="archiveAar" rows="6"
+        [(ngModel)]="archiveAar"
+        placeholder="Enter after action report (optional)..."></textarea>
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmArchive()" class="btn btn--green" *ngIf="archivingShuttleEntries.length === 0">
+        ARCHIVE TO MISSION LOG
+      </button>
+      <button (click)="confirmArchive()" class="btn btn--orange" *ngIf="archivingShuttleEntries.length > 0">
+        ARCHIVE &amp; RELEASE SHUTTLE{{ archivingShuttleEntries.length > 1 ? 'S' : '' }}
+      </button>
+      <button (click)="cancelArchive()" class="btn" [class.btn--orange]="archivingShuttleEntries.length === 0">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="return-dialog-overlay" *ngIf="briefingMission">
+  <div class="return-dialog briefing-dialog">
+    <h3>Briefing: {{ briefingMission.title }}</h3>
+
+    <div class="return-dialog__field">
+      <label for="briefing-time">What time will the briefing begin?</label>
+      <input type="time" id="briefing-time" name="briefingTime" [(ngModel)]="briefingTime" />
+    </div>
+
+    <div class="return-dialog__field">
+      <label for="briefing-location">Where will the briefing be held?</label>
+      <input type="text" id="briefing-location" name="briefingLocation"
+        [(ngModel)]="briefingLocation" placeholder="e.g. Briefing Room A" />
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmBriefing()" [disabled]="!canConfirmBriefing" class="btn btn--green">CONFIRM BRIEFING</button>
+      <button (click)="cancelBriefing()" class="btn btn--orange">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div class="return-dialog-overlay" *ngIf="departingSoonMission">
+  <div class="return-dialog departing-soon-dialog">
+    <h3>Departing Soon: {{ departingSoonMission.title }}</h3>
+
+    <div class="return-dialog__field">
+      <label for="departing-soon-location">Where should the mission participants gather?</label>
+      <input type="text" id="departing-soon-location" name="departingSoonLocation"
+        [(ngModel)]="departingSoonLocation" placeholder="e.g. Airlock 2" />
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmDepartingSoon()" [disabled]="!canConfirmDepartingSoon" class="btn btn--green">
+        CONFIRM DEPARTING SOON
+      </button>
+      <button (click)="cancelDepartingSoon()" class="btn btn--orange">CANCEL</button>
+    </div>
+  </div>
+</div>
