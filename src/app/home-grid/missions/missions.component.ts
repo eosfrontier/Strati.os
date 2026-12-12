@@ -47,7 +47,8 @@ export class MissionsComponent implements OnInit, OnDestroy {
     }
     const now = Date.now();
     const visible = this.allMissions.filter(
-      mission => !this.missionService.isReturnedMoreThanOneHourAgo(mission, now)
+      mission => !this.missionService.isArchived(mission)
+        && !this.missionService.isReturnedMoreThanOneHourAgo(mission, now)
     );
     this.missionList = this.missionService.sortMissions(visible);
   }

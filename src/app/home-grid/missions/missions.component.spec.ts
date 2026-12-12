@@ -175,7 +175,10 @@ describe('MissionsComponent', () => {
     const activeMission = createMission('Active', '18.05.240NT', 10, 0, 1);
     activeMission.status = 'Departed';
 
-    missionService.missionList.next([oldReturn, recentReturn, activeMission]);
+    const archivedMission = createMission('Archived Op', '18.05.240NT', 11, 0, 1);
+    archivedMission.status = 'Archived';
+
+    missionService.missionList.next([oldReturn, recentReturn, activeMission, archivedMission]);
     fixture.detectChanges();
 
     const titles = Array.from(fixture.nativeElement.querySelectorAll('.missions__entry'))

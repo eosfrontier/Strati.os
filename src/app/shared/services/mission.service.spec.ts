@@ -536,4 +536,43 @@ describe('Service: MissionService', () => {
     httpMock.expectOne(environment.MISSIONS.API_URL).flush([m1]);
     expect(service.missionError.getValue()).toContain('502');
   });
+
+  it('should archive mission with AAR via update API, remove from active list, and load archived logs', () => {
+    const active = buildMission({ _id: 'a1', title: 'Keep Active', status: 'Planned' });
+    const toArchive = buildMission({ _id: 'a2', title: 'Debriefed Op', status: 'Returned' });
+    service.missionList.next([active, toArchive]);
+
+    const archived = service.archiveMission(toArchive, '  Objective secured with minor casualties.  ');
+    const uuidV4Regex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    expect(archived.status).toEqual('Archived');
+    expect(archived.missionLogId).toMatch(uuidV4Regex);
+    expect(archived.aar).toEqual('Objective secured with minor casualties.');
+    expect(archived.archivedTime instanceof Date).toBeTruthy();
+    expect(service.isArchived(archived)).toBeTruthy();
+
+    const updateReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'update');
+    expect(updateReq.request.method).toEqual('POST');
+    expect(updateReq.request.body.status).toEqual('Archived');
+    expect(updateReq.request.body.missionLogId).toEqual(archived.missionLogId);
+    expect(updateReq.request.body.aar).toEqual('Objective secured with minor casualties.');
+    expect(updateReq.request.body.archivedTime).toEqual(archived.archivedTime);
+    updateReq.flush({ ok: true });
+
+    // Preserves existing missionLogId if re-archived, and generates unique IDs for distinct missions
+    const reArchived = service.archiveMission(archived, 'Addendum');
+    expect(reArchived.missionLogId).toEqual(archived.missionLogId);
+    httpMock.expectOne(environment.MISSIONS.API_URL + 'update').flush({ ok: true });
+    expect(service.generateMissionLogId()).not.toEqual(archived.missionLogId);
+
+    expect(service.missionList.getValue().map(m => m._id)).toEqual(['a1']);
+    expect(service.archivedMissionList.getValue().map(m => m._id)).toEqual(['a2']);
+
+    // refreshArchivedMissions fetches from GET /missions/archived
+    const serverArchived = buildMission({ _id: 'a3', title: 'Older Archive', status: 'Archived', aar: 'All clear.' });
+    service.refreshArchivedMissions();
+    const archReq = httpMock.expectOne(environment.MISSIONS.API_URL + 'archived');
+    expect(archReq.request.method).toEqual('GET');
+    archReq.flush([archived, serverArchived]);
+    expect(service.archivedMissionList.getValue().map(m => m._id)).toEqual(['a2', 'a3']);
+  });
 });

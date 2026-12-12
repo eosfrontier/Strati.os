@@ -5,6 +5,7 @@ import { AdminGridComponent } from './admin-grid.component';
 import { MissionsViewComponent } from './missions/view/view.component';
 import { MissionsAddComponent } from './missions/add/add.component';
 import { MissionsEditComponent } from './missions/edit/edit.component';
+import { MissionLogsComponent } from './missions/logs/logs.component';
 
 import { SharedModule } from '../shared/shared.module';
 import { AdminRightComponent } from './admin-right/admin-right.component';
@@ -28,6 +29,7 @@ import { LoginComponent } from './login/login.component';
     MissionsViewComponent,
     MissionsAddComponent,
     MissionsEditComponent,
+    MissionLogsComponent,
     AdminRightComponent,
     AddFobComponent,
     EditFobComponent,

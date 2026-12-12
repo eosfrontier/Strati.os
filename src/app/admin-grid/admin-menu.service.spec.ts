@@ -20,6 +20,9 @@ describe('Service: AdminMenuService', () => {
 
     adminMenu.setSelectedMenuItem('missionView');
     expect(adminMenu.selectedMenuItem.getValue()).toEqual('missionView');
+
+    adminMenu.setSelectedMenuItem('missionLogs');
+    expect(adminMenu.selectedMenuItem.getValue()).toEqual('missionLogs');
   });
 
   it('should protect fob and shuttle routes behind passcode and remember post-login target', () => {

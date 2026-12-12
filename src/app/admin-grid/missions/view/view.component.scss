@@ -111,6 +111,12 @@
     &--green.is-active {
         background-color: rgba($orbitgreen, 0.2);
     }
+
+    &--archive {
+        font-size: 1.2rem;
+        padding: 0.7rem 1.2rem;
+        white-space: nowrap;
+    }
 }
 
 .desc {
@@ -208,14 +214,21 @@
             text-transform: uppercase;
         }
 
-        select, input {
+        select, input, textarea {
             background-color: $dark-alt;
             border: 0;
             border-bottom: 2px solid $bluedim;
             color: $gray;
+            font-family: $fontregular;
             font-size: 1.4rem;
             outline: 0;
             padding: 0.8rem;
+        }
+
+        textarea {
+            line-height: 1.45;
+            min-height: 11rem;
+            resize: vertical;
         }
 
         option {
@@ -227,5 +240,15 @@
         display: flex;
         justify-content: flex-end;
         margin-top: 1.6rem;
+    }
+}
+
+.archive-dialog {
+    max-width: 56rem;
+
+    &__notice {
+        color: $gubatyellow;
+        font-size: 1.25rem;
+        margin: 0 0 1.2rem 0;
     }
 }

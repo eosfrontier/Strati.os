@@ -41,9 +41,13 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   returnStatusOptions: string[] = SHUTTLE_STATUS_OPTIONS.filter(
     name => name !== 'On Mission' && name !== 'Prep'
   );
-  shuttleDialogMode: 'return' | 'delete' = 'return';
   returningMission: Mission = null;
   returningShuttleEntries: ShuttleReleaseEntry[] = [];
+
+  archivingMission: Mission = null;
+  archiveAar = '';
+  archivingShuttleEntries: ShuttleReleaseEntry[] = [];
+  archivingAutoResetShuttles: Shuttle[] = [];
 
   briefingMission: Mission = null;
   briefingTime = '';
@@ -61,7 +65,10 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.missionSubscription = this.missionService.getMissionList().subscribe(missions => {
-      this.missionList = this.missionService.sortMissions(missions);
+      const active = Array.isArray(missions)
+        ? missions.filter(m => !this.missionService.isArchived(m))
+        : missions;
+      this.missionList = this.missionService.sortMissions(active);
     });
     this.missionErrorSubscription = this.missionService.getMissionError().subscribe(err => {
       this.missionError = err;
@@ -266,7 +273,8 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   markReturned(mission: Mission): void {
     const matched = this.findMatchingShuttles(this.missionService.getMissionShuttleAssignments(mission));
     if (matched.length > 0) {
-      this.openShuttleReleaseDialog(mission, matched.map(m => m.shuttle), 'return');
+      this.returningMission = mission;
+      this.returningShuttleEntries = this.buildShuttleReleaseEntries(matched.map(m => m.shuttle));
       return;
     }
     this.missionService.updateMissionStatus(mission, 'Returned');
@@ -297,13 +305,67 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     if (!this.returningMission) {
       return;
     }
-    if (this.shuttleDialogMode === 'delete') {
-      this.missionService.deleteMission(this.returningMission);
+    this.missionService.updateMissionStatus(this.returningMission, 'Returned');
+    this.releaseShuttleEntries(this.returningShuttleEntries);
+    this.cancelReturn();
+  }
+
+  cancelReturn(): void {
+    this.returningMission = null;
+    this.returningShuttleEntries = [];
+  }
+
+  openArchiveDialog(mission: Mission): void {
+    this.archivingMission = mission;
+    this.archiveAar = mission && typeof mission.aar === 'string' ? mission.aar : '';
+    const matched = this.findMatchingShuttles(this.missionService.getMissionShuttleAssignments(mission));
+    if (this.isStatus(mission, 'Departed') && matched.length > 0) {
+      this.archivingShuttleEntries = this.buildShuttleReleaseEntries(matched.map(m => m.shuttle));
+      this.archivingAutoResetShuttles = [];
+    } else if ((this.isStatusBriefing(mission) || this.isStatusReadyToDepart(mission)) && matched.length > 0) {
+      this.archivingShuttleEntries = [];
+      this.archivingAutoResetShuttles = matched.map(m => m.shuttle);
     } else {
-      this.missionService.updateMissionStatus(this.returningMission, 'Returned');
+      this.archivingShuttleEntries = [];
+      this.archivingAutoResetShuttles = [];
     }
+  }
+
+  getArchivingAutoResetShuttleNames(): string {
+    return this.archivingAutoResetShuttles.map(s => s.name).join(', ');
+  }
+
+  confirmArchive(): void {
+    if (!this.archivingMission) {
+      return;
+    }
+    this.missionService.archiveMission(this.archivingMission, this.archiveAar);
+    if (this.archivingShuttleEntries.length > 0) {
+      this.releaseShuttleEntries(this.archivingShuttleEntries);
+    } else if (this.archivingAutoResetShuttles.length > 0) {
+      const clearAssignment = { assignedToId: null, assignedToName: null };
+      this.archivingAutoResetShuttles.forEach(shuttle => {
+        this.shuttleService.updateShuttleStatus(
+          shuttle,
+          'Ready',
+          'Fully operational',
+          clearAssignment
+        );
+      });
+    }
+    this.cancelArchive();
+  }
+
+  cancelArchive(): void {
+    this.archivingMission = null;
+    this.archiveAar = '';
+    this.archivingShuttleEntries = [];
+    this.archivingAutoResetShuttles = [];
+  }
+
+  private releaseShuttleEntries(entries: ShuttleReleaseEntry[]): void {
     const clearAssignment = { assignedToId: null, assignedToName: null };
-    this.returningShuttleEntries.forEach(entry => {
+    entries.forEach(entry => {
       if (this.shouldShowConditionFor(entry)) {
         this.shuttleService.updateShuttleStatus(
           entry.shuttle,
@@ -320,39 +382,10 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
         );
       }
     });
-    this.cancelReturn();
   }
 
-  cancelReturn(): void {
-    this.returningMission = null;
-    this.returningShuttleEntries = [];
-    this.shuttleDialogMode = 'return';
-  }
-
-  deleteMission(mission: Mission): void {
-    const matched = this.findMatchingShuttles(this.missionService.getMissionShuttleAssignments(mission));
-    if (this.isStatus(mission, 'Departed') && matched.length > 0) {
-      this.openShuttleReleaseDialog(mission, matched.map(m => m.shuttle), 'delete');
-      return;
-    }
-    if ((this.isStatusBriefing(mission) || this.isStatusReadyToDepart(mission)) && matched.length > 0) {
-      const clearAssignment = { assignedToId: null, assignedToName: null };
-      matched.forEach(({ shuttle }) => {
-        this.shuttleService.updateShuttleStatus(
-          shuttle,
-          'Ready',
-          'Fully operational',
-          clearAssignment
-        );
-      });
-    }
-    this.missionService.deleteMission(mission);
-  }
-
-  private openShuttleReleaseDialog(mission: Mission, shuttles: Shuttle[], mode: 'return' | 'delete'): void {
-    this.shuttleDialogMode = mode;
-    this.returningMission = mission;
-    this.returningShuttleEntries = shuttles.map(shuttle => {
+  private buildShuttleReleaseEntries(shuttles: Shuttle[]): ShuttleReleaseEntry[] {
+    return shuttles.map(shuttle => {
       const matchedFlyable = shuttle.state
         ? FLYABLE_SHUTTLE_STATES.find(s => s.toLowerCase() === shuttle.state.trim().toLowerCase())
         : null;

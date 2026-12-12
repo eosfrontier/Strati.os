@@ -16,9 +16,13 @@ const PENDING_APPROVAL_STATUS = 'Being Planned/Pending Approval';
 export class MissionService {
 
   apiSubscription: Subscription;
+  archivedApiSubscription: Subscription;
   missionList: BehaviorSubject<Mission[]> = new BehaviorSubject(null);
+  archivedMissionList: BehaviorSubject<Mission[]> = new BehaviorSubject([]);
   missionError: BehaviorSubject<string> = new BehaviorSubject(null);
   selectedMission: BehaviorSubject<Mission> = new BehaviorSubject(null);
+  private archivedFromMainApi: Mission[] = [];
+  private archivedEndpointLoaded = false;
 
   constructor(
     private http: HttpClient,
@@ -31,12 +35,28 @@ export class MissionService {
     return this.missionList.asObservable();
   }
 
+  public getArchivedMissionList(): Observable<Mission[]> {
+    return this.archivedMissionList.asObservable();
+  }
+
   public getMissionError(): Observable<string> {
     return this.missionError.asObservable();
   }
 
   private setMissionList(list: Mission[]): void {
-    this.missionList.next(this.sortMissions(list));
+    if (!Array.isArray(list)) {
+      this.missionList.next(list);
+      return;
+    }
+    const active = list.filter(m => !this.isArchived(m));
+    const archived = list.filter(m => this.isArchived(m));
+    if (archived.length > 0) {
+      this.archivedFromMainApi = archived;
+      if (!this.archivedEndpointLoaded) {
+        this.archivedMissionList.next(this.mergeArchivedLists(archived, this.archivedMissionList.getValue()));
+      }
+    }
+    this.missionList.next(this.sortMissions(active));
   }
 
   /**
@@ -103,6 +123,31 @@ export class MissionService {
 
   public socketUpdateTrigger(): void {
     this.renewApiSubscription();
+    if (this.archivedEndpointLoaded) {
+      this.refreshArchivedMissions();
+    }
+  }
+
+  public refreshArchivedMissions(): void {
+    if (this.archivedApiSubscription) {
+      this.archivedApiSubscription.unsubscribe();
+    }
+    this.archivedApiSubscription = this.getArchivedMissionsFromAPI().subscribe(
+      (res) => {
+        const list = this.extractMissionArray(res);
+        this.archivedEndpointLoaded = true;
+        this.archivedMissionList.next(list);
+      },
+      err => {
+        if (err && err.status === 404) {
+          this.archivedMissionList.next(
+            this.mergeArchivedLists(this.archivedFromMainApi, this.archivedMissionList.getValue())
+          );
+          return;
+        }
+        console.error('Failed to load archived missions', err);
+      }
+    );
   }
 
   private renewApiSubscription(clearError = true): void {
@@ -137,6 +182,43 @@ export class MissionService {
         return res;
       })
     );
+  }
+
+  private getArchivedMissionsFromAPI(): Observable<any> {
+    return this.http.get(environment.MISSIONS.API_URL + 'archived');
+  }
+
+  private extractMissionArray(res: any): Mission[] {
+    if (Array.isArray(res)) {
+      return res;
+    }
+    if (res && Array.isArray(res.missions)) {
+      return res.missions;
+    }
+    if (res && Array.isArray(res.data)) {
+      return res.data;
+    }
+    return [];
+  }
+
+  private mergeArchivedLists(primary: Mission[], secondary: Mission[]): Mission[] {
+    const merged: Mission[] = [];
+    const seenIds = new Set<string>();
+    const pushUnique = (item: Mission) => {
+      if (!item || !this.isArchived(item)) {
+        return;
+      }
+      if (item._id) {
+        if (seenIds.has(item._id)) {
+          return;
+        }
+        seenIds.add(item._id);
+      }
+      merged.push(item);
+    };
+    (primary || []).forEach(pushUnique);
+    (secondary || []).forEach(pushUnique);
+    return merged;
   }
 
   public getTravelMethodKind(travelMethod: string): 'none' | 'walking' | 'portal' | 'dsv_madayag' | 'shuttle' {
@@ -253,6 +335,10 @@ export class MissionService {
     return mission.authorised ? 'Planned' : PENDING_APPROVAL_STATUS;
   }
 
+  public isArchived(mission: Mission): boolean {
+    return Boolean(mission) && this.getDisplayStatus(mission).toLowerCase() === 'archived';
+  }
+
   public isReturnedMoreThanOneHourAgo(mission: Mission, nowMs: number = Date.now()): boolean {
     if (!mission || this.getDisplayStatus(mission).toLowerCase() !== 'returned') {
       return false;
@@ -279,6 +365,59 @@ export class MissionService {
       ));
       this.setMissionList(nextList);
     }
+    return updated;
+  }
+
+  public generateMissionLogId(): string {
+    const cryptoObj: any = typeof window !== 'undefined' ? window.crypto : null;
+    if (cryptoObj && typeof cryptoObj.randomUUID === 'function') {
+      return cryptoObj.randomUUID();
+    }
+    const bytes = new Uint8Array(16);
+    if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+      cryptoObj.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < 16; i++) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
+    }
+    // Set RFC 4122 version 4 and variant bits
+    // tslint:disable-next-line:no-bitwise
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    // tslint:disable-next-line:no-bitwise
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, b => (b < 16 ? '0' : '') + b.toString(16)).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  public archiveMission(mission: Mission, aar: string = ''): Mission {
+    const trimmedAar = typeof aar === 'string' ? aar.trim() : '';
+    const archivedTime = new Date();
+    const existingLogId = mission && typeof mission.missionLogId === 'string' ? mission.missionLogId.trim() : '';
+    const missionLogId = existingLogId || this.generateMissionLogId();
+    const updated = Object.assign(new Mission(), mission, {
+      status: 'Archived',
+      missionLogId,
+      aar: trimmedAar,
+      archivedTime
+    });
+    this.updateMission(updated);
+    const currentList = this.missionList.getValue();
+    if (Array.isArray(currentList)) {
+      const nextList = currentList.filter(item => !(
+        (updated._id && item._id === updated._id) || item === mission
+      ));
+      this.setMissionList(nextList);
+    }
+    const existingArchived = this.archivedMissionList.getValue() || [];
+    const withoutDup = existingArchived.filter(item => !(
+      (updated._id && item._id === updated._id) || item === mission
+    ));
+    this.archivedMissionList.next([updated, ...withoutDup]);
+    const mainArchivedWithoutDup = this.archivedFromMainApi.filter(item => !(
+      (updated._id && item._id === updated._id) || item === mission
+    ));
+    this.archivedFromMainApi = [updated, ...mainArchivedWithoutDup];
     return updated;
   }
 
@@ -350,9 +489,12 @@ export class MissionService {
         mission.shuttles = [];
       }
       mission.status = this.resolveMissionStatus(formData, departureTime, existing);
+      mission.missionLogId = existing && typeof existing.missionLogId === 'string' ? existing.missionLogId : undefined;
+      mission.aar = existing && typeof existing.aar === 'string' ? existing.aar : '';
       mission.returnedTime = mission.status.toLowerCase() === 'returned' && existing
         ? existing.returnedTime
         : null;
+      mission.archivedTime = existing && existing.archivedTime ? existing.archivedTime : null;
       mission.editcounter = 0;
       mission.delayed = false;
     return mission;

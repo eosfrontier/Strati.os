@@ -1,6 +1,7 @@
 <div class="menu">
     <button (click)="selectMenuItem('missionAdd')">New Mission</button>
     <button (click)="selectMenuItem('missionView')">Missions</button>
+    <button (click)="selectMenuItem('missionLogs')">Mission Logs</button>
     <button (click)="selectMenuItem('fobView')">FOBs</button>
     <button (click)="selectMenuItem('shuttleView')">Shuttles</button>
     <button class="alt" *ngIf="authStatus" (click)="logout()">Logout</button>

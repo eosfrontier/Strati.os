@@ -22,8 +22,11 @@ export class Mission {
     pilot2?: string;
     shuttles?: MissionShuttleAssignment[];
     status?: string;
+    missionLogId?: string;
+    aar?: string;
     departureTime?: Date;
     returnedTime?: Date;
+    archivedTime?: Date;
     delayed: boolean;
     editcounter: number;
 }

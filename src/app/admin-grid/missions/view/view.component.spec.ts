@@ -315,60 +315,66 @@ describe('MissionsViewComponent', () => {
     expect(component.briefingMission).toBeNull();
   });
 
-  it('should prompt for shuttle status and condition when deleting a Departed shuttle mission, defaulting to Ready', () => {
+  it('should open AAR archive dialog for missions and prompt shuttle status/condition for Departed shuttle missions', () => {
     const louisa = createShuttle('1', 'Louisa');
     louisa.status_name = 'On Mission';
     shuttleService.shuttleList.next([louisa]);
     fixture.detectChanges();
 
-    spyOn(missionService, 'deleteMission');
+    spyOn(missionService, 'archiveMission');
     spyOn(shuttleService, 'updateShuttleStatus');
 
-    // Planned shuttle mission deletes immediately without dialog
+    // Planned shuttle mission opens AAR dialog without shuttle release controls
     const plannedShuttle = createMission('Planned Shuttle', '18.05.240NT', 9, 0, 1, 'Louisa', 'Planned');
-    component.deleteMission(plannedShuttle);
-    expect(component.returningMission).toBeNull();
-    expect(missionService.deleteMission).toHaveBeenCalledWith(plannedShuttle);
+    component.openArchiveDialog(plannedShuttle);
+    fixture.detectChanges();
+    expect(component.archivingMission).toBe(plannedShuttle);
+    expect(component.archivingShuttleEntries.length).toEqual(0);
+    expect(component.archivingAutoResetShuttles.length).toEqual(0);
+    expect(fixture.nativeElement.querySelector('textarea#archive-aar')).toBeTruthy();
+
+    component.archiveAar = 'Cancelled due to solar flare.';
+    component.confirmArchive();
+    expect(missionService.archiveMission).toHaveBeenCalledWith(plannedShuttle, 'Cancelled due to solar flare.');
     expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+    expect(component.archivingMission).toBeNull();
 
-    // Departed walking mission deletes immediately without dialog
-    const departedWalk = createMission('Departed Walk', '18.05.240NT', 10, 0, 1, 'Walking', 'Departed');
-    component.deleteMission(departedWalk);
-    expect(component.returningMission).toBeNull();
-    expect(missionService.deleteMission).toHaveBeenCalledWith(departedWalk);
-
-    // Departed shuttle mission opens confirmation warning dialog defaulting to Ready + Fully operational
+    // Departed shuttle mission opens AAR dialog WITH warning and shuttle status/condition defaulting to Ready
     const departedShuttle = createMission('Departed Shuttle', '18.05.240NT', 11, 0, 1, 'Louisa', 'Departed');
-    (missionService.deleteMission as jasmine.Spy).calls.reset();
-    component.deleteMission(departedShuttle);
+    (missionService.archiveMission as jasmine.Spy).calls.reset();
+    component.openArchiveDialog(departedShuttle);
     fixture.detectChanges();
 
-    expect(missionService.deleteMission).not.toHaveBeenCalled();
-    expect(component.shuttleDialogMode).toEqual('delete');
-    expect(component.returningMission).toBe(departedShuttle);
-    expect(component.selectedReturnStatus).toEqual('Ready');
-    expect(component.selectedReturnState).toEqual('Fully operational');
-    const dialog: HTMLElement = fixture.nativeElement.querySelector('.return-dialog--delete');
+    expect(missionService.archiveMission).not.toHaveBeenCalled();
+    expect(component.archivingMission).toBe(departedShuttle);
+    expect(component.archivingShuttleEntries.length).toEqual(1);
+    expect(component.archivingShuttleEntries[0].status).toEqual('Ready');
+    expect(component.archivingShuttleEntries[0].state).toEqual('Fully operational');
+    const dialog: HTMLElement = fixture.nativeElement.querySelector('.archive-dialog.return-dialog--delete');
     expect(dialog).toBeTruthy();
     expect(dialog.textContent).toContain('Departed');
     expect(dialog.textContent).toContain('Louisa');
 
-    // Cancel aborts delete and leaves shuttle unchanged
-    component.cancelReturn();
-    expect(missionService.deleteMission).not.toHaveBeenCalled();
+    // Cancel aborts archive and leaves shuttle unchanged
+    component.cancelArchive();
+    expect(missionService.archiveMission).not.toHaveBeenCalled();
     expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
 
-    // Re-open and confirm releases shuttle and deletes mission
-    component.deleteMission(departedShuttle);
-    component.confirmReturn();
-    expect(missionService.deleteMission).toHaveBeenCalledWith(departedShuttle);
+    // Re-open, enter AAR, and confirm releases shuttle and archives mission
+    component.openArchiveDialog(departedShuttle);
+    component.archiveAar = 'Returned safely after perimeter sweep.';
+    component.confirmArchive();
+    expect(missionService.archiveMission).toHaveBeenCalledWith(
+      departedShuttle,
+      'Returned safely after perimeter sweep.'
+    );
     expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
       louisa,
       'Ready',
       'Fully operational',
       { assignedToId: null, assignedToName: null }
     );
-    expect(component.returningMission).toBeNull();
+    expect(component.archivingMission).toBeNull();
   });
 
   it('should update and release all shuttles for a multi-shuttle mission across Prep, Departed, and Returned', () => {
@@ -442,7 +448,7 @@ describe('MissionsViewComponent', () => {
     );
   });
 
-  it('should reset shuttles to Ready/Fully operational on Briefing or Departing Soon delete, and delete Returned directly', () => {
+  it('should reset shuttles to Ready/Fully operational on Briefing or Departing Soon archive, and archive Returned via button', () => {
     const ambrotos = createShuttle('5', 'Ambrotos');
     ambrotos.status_name = 'Prep';
     const mouse = createShuttle('3', 'Mouse');
@@ -450,10 +456,10 @@ describe('MissionsViewComponent', () => {
     shuttleService.shuttleList.next([ambrotos, mouse]);
     fixture.detectChanges();
 
-    spyOn(missionService, 'deleteMission');
+    spyOn(missionService, 'archiveMission');
     spyOn(shuttleService, 'updateShuttleStatus');
 
-    // Briefing with multiple shuttles resets every shuttle to Ready / Fully operational and deletes mission
+    // Briefing with multiple shuttles notes auto-reset and resets every shuttle on confirm
     const briefingMission = createMission(
       'Briefing Convoy',
       '18.05.240NT',
@@ -467,19 +473,22 @@ describe('MissionsViewComponent', () => {
       { shuttle: 'Ambrotos', pilot1: 'Alice Pilot', pilot2: '' },
       { shuttle: 'Mouse', pilot1: 'Bob Scout', pilot2: '' }
     ];
-    component.deleteMission(briefingMission);
-    expect(component.returningMission).toBeNull();
+    component.openArchiveDialog(briefingMission);
+    fixture.detectChanges();
+    expect(component.getArchivingAutoResetShuttleNames()).toEqual('Ambrotos, Mouse');
+    component.archiveAar = 'Stood down after briefing.';
+    component.confirmArchive();
     expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
       ambrotos, 'Ready', 'Fully operational', { assignedToId: null, assignedToName: null }
     );
     expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
       mouse, 'Ready', 'Fully operational', { assignedToId: null, assignedToName: null }
     );
-    expect(missionService.deleteMission).toHaveBeenCalledWith(briefingMission);
+    expect(missionService.archiveMission).toHaveBeenCalledWith(briefingMission, 'Stood down after briefing.');
 
-    // Departing Soon resets assigned shuttle to Ready / Fully operational and deletes mission
+    // Departing Soon resets assigned shuttle to Ready / Fully operational on confirm
     (shuttleService.updateShuttleStatus as jasmine.Spy).calls.reset();
-    (missionService.deleteMission as jasmine.Spy).calls.reset();
+    (missionService.archiveMission as jasmine.Spy).calls.reset();
     const departingSoonMission = createMission(
       'Prep Run',
       '18.05.240NT',
@@ -489,30 +498,35 @@ describe('MissionsViewComponent', () => {
       'Ambrotos',
       'Ready to Depart - Go to Shuttlebay'
     );
-    component.deleteMission(departingSoonMission);
-    expect(component.returningMission).toBeNull();
+    component.openArchiveDialog(departingSoonMission);
+    component.confirmArchive();
     expect(shuttleService.updateShuttleStatus).toHaveBeenCalledWith(
       ambrotos, 'Ready', 'Fully operational', { assignedToId: null, assignedToName: null }
     );
-    expect(missionService.deleteMission).toHaveBeenCalledWith(departingSoonMission);
+    expect(missionService.archiveMission).toHaveBeenCalledWith(departingSoonMission, '');
 
-    // Returned deletes directly via DELETE button click without altering shuttle status
+    // Returned opens AAR dialog via ARCHIVE TO MISSION LOG button without altering shuttle status
     (shuttleService.updateShuttleStatus as jasmine.Spy).calls.reset();
-    (missionService.deleteMission as jasmine.Spy).calls.reset();
+    (missionService.archiveMission as jasmine.Spy).calls.reset();
     const returnedMission = createMission('Finished Run', '18.05.240NT', 15, 0, 1, 'Ambrotos', 'Returned');
     returnedMission.returnedTime = new Date(2026, 11, 11, 22, 0, 0, 0);
-    missionService.missionList.next([returnedMission]);
+    const archivedMission = createMission('Already Archived', '18.05.240NT', 16, 0, 1, 'Walking', 'Archived');
+    missionService.missionList.next([returnedMission, archivedMission]);
     fixture.detectChanges();
-    const deleteButtons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.btn--orange'));
-    const deleteBtn = deleteButtons.find(btn => btn.textContent.trim() === 'DELETE');
-    expect(deleteBtn).toBeTruthy();
-    deleteBtn.click();
-    expect(component.returningMission).toBeNull();
+    expect(component.missionList.length).toEqual(1);
+    const archiveButtons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.btn--archive'));
+    expect(archiveButtons.length).toEqual(1);
+    expect(archiveButtons[0].textContent.trim()).toEqual('ARCHIVE TO MISSION LOG');
+    archiveButtons[0].click();
+    fixture.detectChanges();
+    expect(component.archivingMission).toBe(returnedMission);
+    component.archiveAar = 'Full success.';
+    component.confirmArchive();
     expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
-    expect(missionService.deleteMission).toHaveBeenCalledWith(returnedMission);
+    expect(missionService.archiveMission).toHaveBeenCalledWith(returnedMission, 'Full success.');
 
     // Surfaces mission API errors in the admin view
-    missionService.missionError.next('Failed to delete mission (HTTP 502 Proxy Error).');
+    missionService.missionError.next('Failed to update mission (HTTP 502 Proxy Error).');
     fixture.detectChanges();
     const errorEl: HTMLElement = fixture.nativeElement.querySelector('.missions__error');
     expect(errorEl).toBeTruthy();
