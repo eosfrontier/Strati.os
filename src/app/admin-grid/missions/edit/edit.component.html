@@ -136,6 +136,7 @@
         <option selected="selected" value="none">(None)</option>
         <option value="Walking">Walking</option>
         <option value="Portal">Portal</option>
+        <option value="DSV Madayag">DSV Madayag</option>
         <ng-container *ngIf="shuttleList">
           <option *ngFor="let shuttle of shuttleList | orderBy: 'name'" [value]="shuttle.name"
             [disabled]="isShuttleOptionDisabled(shuttle, -1)">{{ formatShuttleOption(shuttle) }}</option>

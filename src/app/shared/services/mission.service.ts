@@ -139,7 +139,7 @@ export class MissionService {
     );
   }
 
-  public getTravelMethodKind(travelMethod: string): 'none' | 'walking' | 'portal' | 'shuttle' {
+  public getTravelMethodKind(travelMethod: string): 'none' | 'walking' | 'portal' | 'dsv_madayag' | 'shuttle' {
     const normalized = (travelMethod || '').trim().toLowerCase();
     if (!normalized || normalized === 'none') {
       return 'none';
@@ -149,6 +149,9 @@ export class MissionService {
     }
     if (normalized === 'portal') {
       return 'portal';
+    }
+    if (normalized === 'dsv madayag') {
+      return 'dsv_madayag';
     }
     return 'shuttle';
   }
@@ -219,12 +222,16 @@ export class MissionService {
     return mission.shuttle || 'none';
   }
 
-  public getReadyToDepartStatus(travelMethod: string): string {
+  public getReadyToDepartStatus(travelMethod: string, gatheringLocation?: string): string {
     switch (this.getTravelMethodKind(travelMethod)) {
       case 'walking':
         return 'Ready to Depart - Go to Main Entrance';
       case 'portal':
         return 'Ready to Depart - Go to Plaza';
+      case 'dsv_madayag': {
+        const location = (gatheringLocation || '').trim();
+        return location ? `Ready to Depart - Go to ${location}` : 'Ready to Depart';
+      }
       case 'shuttle':
         return 'Ready to Depart - Go to Shuttlebay';
       default:
@@ -368,6 +375,10 @@ export class MissionService {
       return 'Planned';
     }
     if (existingStatus.indexOf('Ready to Depart') === 0) {
+      if (this.getTravelMethodKind(formData.shuttle) === 'dsv_madayag'
+        && this.getTravelMethodKind(existing.shuttle) === 'dsv_madayag') {
+        return existingStatus;
+      }
       return this.getReadyToDepartStatus(formData.shuttle);
     }
     return existingStatus;

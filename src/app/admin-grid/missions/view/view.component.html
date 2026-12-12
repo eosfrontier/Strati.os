@@ -169,3 +169,22 @@
     </div>
   </div>
 </div>
+
+<div class="return-dialog-overlay" *ngIf="departingSoonMission">
+  <div class="return-dialog departing-soon-dialog">
+    <h3>Departing Soon: {{ departingSoonMission.title }}</h3>
+
+    <div class="return-dialog__field">
+      <label for="departing-soon-location">Where should the mission participants gather?</label>
+      <input type="text" id="departing-soon-location" name="departingSoonLocation"
+        [(ngModel)]="departingSoonLocation" placeholder="e.g. Airlock 2" />
+    </div>
+
+    <div class="return-dialog__buttons">
+      <button (click)="confirmDepartingSoon()" [disabled]="!canConfirmDepartingSoon" class="btn btn--green">
+        CONFIRM DEPARTING SOON
+      </button>
+      <button (click)="cancelDepartingSoon()" class="btn btn--orange">CANCEL</button>
+    </div>
+  </div>
+</div>

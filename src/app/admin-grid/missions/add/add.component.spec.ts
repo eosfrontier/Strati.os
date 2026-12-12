@@ -131,17 +131,21 @@ describe('MissionsAddComponent', () => {
     const label = fixture.nativeElement.querySelector('label[for="shuttle"]');
     expect(label.textContent.trim()).toEqual('Travel method');
     const options: HTMLOptionElement[] = Array.from(fixture.nativeElement.querySelectorAll('select#shuttle option'));
-    expect(options.map(opt => opt.value)).toEqual(['none', 'Walking', 'Portal', 'Ambrotos', 'Louisa', 'Najat', 'Pod', 'Weasel']);
+    expect(options.map(opt => opt.value)).toEqual([
+      'none', 'Walking', 'Portal', 'DSV Madayag', 'Ambrotos', 'Louisa', 'Najat', 'Pod', 'Weasel'
+    ]);
     expect(options.map(opt => opt.value)).not.toContain('Ghost');
     expect(options.map(opt => opt.value)).not.toContain('Scrap');
-    expect(options[3].textContent.trim()).toEqual('Ambrotos (Personnel Carrier - Capacity 16)');
+    expect(options[3].textContent.trim()).toEqual('DSV Madayag');
     expect(options[3].disabled).toBeFalsy();
+    expect(options[4].textContent.trim()).toEqual('Ambrotos (Personnel Carrier - Capacity 16)');
     expect(options[4].disabled).toBeFalsy();
     expect(options[5].disabled).toBeFalsy();
-    expect(options[6].textContent.trim()).toEqual('Pod (Capacity 4)');
     expect(options[6].disabled).toBeFalsy();
-    expect(options[7].textContent.trim()).toEqual('Weasel (Scout - Capacity 2) [Undergoing repairs]');
-    expect(options[7].disabled).toBeTruthy();
+    expect(options[7].textContent.trim()).toEqual('Pod (Capacity 4)');
+    expect(options[7].disabled).toBeFalsy();
+    expect(options[8].textContent.trim()).toEqual('Weasel (Scout - Capacity 2) [Undergoing repairs]');
+    expect(options[8].disabled).toBeTruthy();
   });
 
   it('should populate datalist suggestions for Mission Leader and Authorised by while keeping free-text entry', () => {

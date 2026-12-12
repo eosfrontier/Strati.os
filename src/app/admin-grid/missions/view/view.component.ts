@@ -49,6 +49,9 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
   briefingTime = '';
   briefingLocation = '';
 
+  departingSoonMission: Mission = null;
+  departingSoonLocation = '';
+
   constructor(
     private missionService: MissionService,
     private shuttleService: ShuttleService,
@@ -140,7 +143,40 @@ export class MissionsViewComponent implements OnInit, OnDestroy {
     this.briefingLocation = '';
   }
 
+  get canConfirmDepartingSoon(): boolean {
+    return Boolean(this.departingSoonLocation && this.departingSoonLocation.trim());
+  }
+
+  openDepartingSoonDialog(mission: Mission): void {
+    this.departingSoonMission = mission;
+    const match = /^Ready to Depart\s*-\s*Go to\s+(.+)$/i.exec(
+      this.getDisplayStatus(mission)
+    );
+    this.departingSoonLocation = match ? match[1].trim() : '';
+  }
+
+  confirmDepartingSoon(): void {
+    if (!this.departingSoonMission || !this.canConfirmDepartingSoon) {
+      return;
+    }
+    const status = this.missionService.getReadyToDepartStatus(
+      this.departingSoonMission.shuttle,
+      this.departingSoonLocation
+    );
+    this.missionService.updateMissionStatus(this.departingSoonMission, status);
+    this.cancelDepartingSoon();
+  }
+
+  cancelDepartingSoon(): void {
+    this.departingSoonMission = null;
+    this.departingSoonLocation = '';
+  }
+
   markDepartingSoon(mission: Mission): void {
+    if (this.missionService.getTravelMethodKind(mission.shuttle) === 'dsv_madayag') {
+      this.openDepartingSoonDialog(mission);
+      return;
+    }
     const assignments = this.missionService.getMissionShuttleAssignments(mission);
     const travelRef = assignments.length > 0 ? assignments[0].shuttle : mission.shuttle;
     const status = this.missionService.getReadyToDepartStatus(travelRef);

@@ -289,14 +289,41 @@ describe('Service: MissionService', () => {
     expect(service.getReadyToDepartStatus('Walking')).toEqual('Ready to Depart - Go to Main Entrance');
     expect(service.getReadyToDepartStatus('Walk')).toEqual('Ready to Depart - Go to Main Entrance');
     expect(service.getReadyToDepartStatus('Portal')).toEqual('Ready to Depart - Go to Plaza');
+    expect(service.getReadyToDepartStatus('DSV Madayag', ' Airlock 2 ')).toEqual('Ready to Depart - Go to Airlock 2');
+    expect(service.getReadyToDepartStatus('DSV Madayag')).toEqual('Ready to Depart');
     expect(service.getReadyToDepartStatus('Ambrotos')).toEqual('Ready to Depart - Go to Shuttlebay');
     expect(service.getReadyToDepartStatus('none')).toEqual('Ready to Depart');
     expect(service.getReadyToDepartStatus('')).toEqual('Ready to Depart');
     expect(service.getBriefingStatus(' 14:15 ', ' CIC ')).toEqual('Briefing Planned at 14:15 - Report to CIC');
     expect(service.isShuttleTravelMethod('Walking')).toBeFalsy();
     expect(service.isShuttleTravelMethod('Portal')).toBeFalsy();
+    expect(service.isShuttleTravelMethod('DSV Madayag')).toBeFalsy();
     expect(service.isShuttleTravelMethod('none')).toBeFalsy();
     expect(service.isShuttleTravelMethod('Ambrotos')).toBeTruthy();
+
+    // Editing a DSV Madayag mission in Ready to Depart preserves its custom gathering location
+    const existingDsv = buildMission({
+      _id: 'dsv1',
+      icdate: '18.05.240NT',
+      departureTime: localTime(2026, 11, 22, 11, 0),
+      shuttle: 'DSV Madayag',
+      status: 'Ready to Depart - Go to Airlock 2'
+    });
+    const editedDsv = service.convertFormDataToMission({
+      _id: 'dsv1',
+      priority: 5,
+      icdate: '18.05.240NT',
+      departureTime: '11:00',
+      colorcode: 'blue',
+      title: 'Deep Space Op',
+      type: 'Recon',
+      goal: 'Updated goal',
+      authorised: true,
+      authorisedby: 'Command',
+      shuttle: 'DSV Madayag',
+      xo: 'Commander'
+    }, existingDsv);
+    expect(editedDsv.status).toEqual('Ready to Depart - Go to Airlock 2');
   });
 
   it('should update mission status via API and sync local missionList', () => {

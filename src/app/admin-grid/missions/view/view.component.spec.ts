@@ -518,4 +518,41 @@ describe('MissionsViewComponent', () => {
     expect(errorEl).toBeTruthy();
     expect(errorEl.textContent).toContain('502 Proxy Error');
   });
+
+  it('should prompt for gathering location when marking a DSV Madayag mission Departing Soon', () => {
+    const mission = createMission('DSV Op', '18.05.240NT', 16, 0, 1, 'DSV Madayag', 'Planned');
+    spyOn(missionService, 'updateMissionStatus');
+    spyOn(shuttleService, 'updateShuttleStatus');
+
+    component.markDepartingSoon(mission);
+    fixture.detectChanges();
+
+    expect(missionService.updateMissionStatus).not.toHaveBeenCalled();
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.departing-soon-dialog')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('label[for="departing-soon-location"]').textContent.trim())
+      .toEqual('Where should the mission participants gather?');
+    expect(component.canConfirmDepartingSoon).toBeFalsy();
+
+    component.departingSoonLocation = '   ';
+    expect(component.canConfirmDepartingSoon).toBeFalsy();
+    component.departingSoonLocation = 'Airlock 2';
+    expect(component.canConfirmDepartingSoon).toBeTruthy();
+
+    component.confirmDepartingSoon();
+    expect(missionService.updateMissionStatus).toHaveBeenCalledWith(
+      mission,
+      'Ready to Depart - Go to Airlock 2'
+    );
+    expect(shuttleService.updateShuttleStatus).not.toHaveBeenCalled();
+    expect(component.departingSoonMission).toBeNull();
+
+    // Re-opening pre-populates the existing gathering location and cancel closes cleanly
+    mission.status = 'Ready to Depart - Go to Airlock 2';
+    expect(component.isStatusReadyToDepart(mission)).toBeTruthy();
+    component.markDepartingSoon(mission);
+    expect(component.departingSoonLocation).toEqual('Airlock 2');
+    component.cancelDepartingSoon();
+    expect(component.departingSoonMission).toBeNull();
+  });
 });
